@@ -5,9 +5,8 @@ import {
   Plus_Jakarta_Sans,
   Spline_Sans_Mono,
 } from "next/font/google";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { AppShell } from "@/components/AppShell";
+import { PreferencesProvider } from "@/components/PreferencesProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -40,19 +39,29 @@ const splineMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Satark AI — Digital Safety Assistant",
+  title: "Satark AI — Think before you trust",
   description:
     "India-first, multilingual, evidence-backed digital scam analysis and fraud awareness platform.",
 };
 
-const themeInitScript = `
+const initScript = `
 (function() {
   try {
-    var saved = localStorage.getItem('satark-theme');
-    if (saved === 'dark') {
+    var savedTheme = localStorage.getItem('satark-theme');
+    if (savedTheme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
+    }
+    var savedPrefs = localStorage.getItem('satark-preferences-v1');
+    if (savedPrefs) {
+      var parsed = JSON.parse(savedPrefs);
+      if (parsed && parsed.largerText) {
+        document.documentElement.classList.add('reading-large');
+      }
+      if (parsed && parsed.language === 'hi') {
+        document.documentElement.lang = 'hi';
+      }
     }
   } catch (e) {}
 })();
@@ -70,16 +79,13 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${inter.variable} ${notoDevanagari.variable} ${splineMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: initScript }} />
       </head>
       <body className="bg-surface text-on-surface font-body antialiased">
         <ThemeProvider>
-          <div className="min-h-screen flex flex-col pb-[68px] md:pb-0">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <MobileBottomNav />
-          </div>
+          <PreferencesProvider>
+            <AppShell>{children}</AppShell>
+          </PreferencesProvider>
         </ThemeProvider>
       </body>
     </html>

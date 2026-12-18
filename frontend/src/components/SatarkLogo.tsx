@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { usePreferences } from "./PreferencesProvider";
 
 interface SatarkLogoProps {
   /** Visual scale of the mark and wordmark. */
   size?: "sm" | "md";
-  /** Show the "Digital Safety Assistant" subtitle (always hidden below md if responsiveSubtitle is true). */
+  /** Show the "Digital Safety Assistant" subtitle (hidden below lg if responsiveSubtitle is true). */
   showSubtitle?: boolean;
-  /** Hide subtitle on compact mobile viewports to match Stitch mobile header. */
+  /** Hide subtitle on compact mobile/tablet viewports to match Stitch mobile header and avoid 768px overflow. */
   responsiveSubtitle?: boolean;
   /** Optional link destination; defaults to "/". */
   href?: string;
@@ -43,6 +46,7 @@ export function SatarkLogo({
   responsiveSubtitle = true,
   href = "/",
 }: SatarkLogoProps) {
+  const { t } = usePreferences();
   const markSize =
     size === "sm" ? "w-[36px] h-[36px]" : "w-[36px] h-[36px] md:w-[40px] md:h-[40px]";
   const wordmarkClass =
@@ -57,14 +61,14 @@ export function SatarkLogo({
     >
       <SatarkShieldMark className={markSize} />
       <div className="flex flex-col">
-        <span className={wordmarkClass}>Satark AI</span>
+        <span className={wordmarkClass}>{t.brand.name}</span>
         {showSubtitle && (
           <span
             className={`font-label text-label-sm text-on-surface-variant whitespace-nowrap ${
               responsiveSubtitle ? "hidden lg:block" : "block"
             }`}
           >
-            Digital Safety Assistant
+            {t.brand.subtitle}
           </span>
         )}
       </div>

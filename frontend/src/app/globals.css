@@ -184,6 +184,20 @@
   --color-safe-container: var(--color-safe-container);
   --color-on-safe-container: var(--color-on-safe-container);
 
+  /* Category Pastel Tokens */
+  --color-cat-purple-bg: var(--color-cat-purple-bg);
+  --color-cat-purple-fg: var(--color-cat-purple-fg);
+  --color-cat-teal-bg: var(--color-cat-teal-bg);
+  --color-cat-teal-fg: var(--color-cat-teal-fg);
+  --color-cat-blue-bg: var(--color-cat-blue-bg);
+  --color-cat-blue-fg: var(--color-cat-blue-fg);
+  --color-cat-orange-bg: var(--color-cat-orange-bg);
+  --color-cat-orange-fg: var(--color-cat-orange-fg);
+  --color-cat-pink-bg: var(--color-cat-pink-bg);
+  --color-cat-pink-fg: var(--color-cat-pink-fg);
+  --color-cat-indigo-bg: var(--color-cat-indigo-bg);
+  --color-cat-indigo-fg: var(--color-cat-indigo-fg);
+
   /* Fonts */
   --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
   --font-headline: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
@@ -284,6 +298,32 @@
   --transition-duration-state-change: 120ms;
   --transition-duration-surface-enter: 220ms;
   --transition-duration-surface-exit: 150ms;
+}
+
+/* Larger reading text accessibility preference */
+html.reading-large .text-body-lg {
+  font-size: 19px;
+  line-height: 30px;
+}
+
+html.reading-large .text-body-md {
+  font-size: 17px;
+  line-height: 27px;
+}
+
+html.reading-large .text-body-sm {
+  font-size: 15px;
+  line-height: 23px;
+}
+
+html.reading-large .text-label-lg {
+  font-size: 17px;
+  line-height: 23px;
+}
+
+html.reading-large .text-label-md {
+  font-size: 15px;
+  line-height: 21px;
 }
 
 @layer base {

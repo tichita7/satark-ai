@@ -3,23 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HomeIcon, MenuBookIcon, SearchCheckIcon, SettingsIcon } from "./Icons";
-
-const MOBILE_NAV_ITEMS = [
-  { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/analyze", label: "Analyze", Icon: SearchCheckIcon },
-  { href: "/awareness", label: "Guides", Icon: MenuBookIcon },
-  { href: "/settings", label: "Settings", Icon: SettingsIcon },
-] as const;
+import { usePreferences } from "./PreferencesProvider";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const { t } = usePreferences();
+
+  const items = [
+    { href: "/", label: t.nav.home, Icon: HomeIcon },
+    { href: "/analyze", label: t.nav.analyze, Icon: SearchCheckIcon },
+    { href: "/awareness", label: t.nav.guidesMobile, Icon: MenuBookIcon },
+    { href: "/settings", label: t.nav.settings, Icon: SettingsIcon },
+  ];
 
   return (
     <nav
       aria-label="Mobile navigation"
       className="md:hidden fixed bottom-0 inset-x-0 z-30 h-[68px] border-t border-outline-variant bg-chrome-surface grid grid-cols-4"
     >
-      {MOBILE_NAV_ITEMS.map(({ href, label, Icon }) => {
+      {items.map(({ href, label, Icon }) => {
         const isActive =
           href === "/"
             ? pathname === "/"

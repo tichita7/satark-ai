@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePreferences } from "./PreferencesProvider";
 import { SatarkLogo } from "./SatarkLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
-const DESKTOP_NAV_ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/analyze", label: "Analyze" },
-  { href: "/awareness", label: "Awareness" },
-  { href: "/history", label: "History" },
-  { href: "/settings", label: "Settings" },
-] as const;
-
 export function Header() {
   const pathname = usePathname();
+  const { preferences, t, toggleLanguage } = usePreferences();
+
+  const navItems = [
+    { href: "/", label: t.nav.home },
+    { href: "/analyze", label: t.nav.analyze },
+    { href: "/awareness", label: t.nav.awareness },
+    { href: "/history", label: t.nav.history },
+    { href: "/settings", label: t.nav.settings },
+  ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-outline-variant bg-chrome-surface">
@@ -22,7 +24,7 @@ export function Header() {
         <SatarkLogo size="md" showSubtitle responsiveSubtitle />
 
         <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
-          {DESKTOP_NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -48,11 +50,12 @@ export function Header() {
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
-            aria-label="Language selector: English and Hindi (coming in next phase)"
-            title="English & Hindi language toggle (Phase 2)"
+            onClick={toggleLanguage}
+            aria-label={t.nav.langAriaLabel}
+            aria-pressed={preferences.language === "hi"}
             className="whitespace-nowrap min-h-[36px] md:min-h-[40px] px-2 md:px-3 lg:px-4 rounded-md border border-outline-variant bg-surface-card dark:bg-surface-container text-on-surface font-label text-label-sm md:text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer"
           >
-            EN | हिंदी
+            {t.nav.langToggleLabel}
           </button>
 
           <ThemeToggle />
@@ -61,7 +64,7 @@ export function Header() {
             href="/login"
             className="whitespace-nowrap hidden sm:inline-flex items-center justify-center min-h-[40px] px-3 lg:px-4 rounded-md bg-secondary-container text-on-secondary-container font-label text-label-md hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Sign in
+            {t.nav.signIn}
           </Link>
         </div>
       </div>
