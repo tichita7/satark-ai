@@ -1,0 +1,423 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scam Awareness Centre — Satark AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-teal': '#005B57',
+        'brand-navy': '#0F172A',
+        'accent': '#14B8A6',
+        'light-primary': '#005B57',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#004D49',
+        'light-secondary': '#0F172A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#0F172A',
+        'light-info-bg': '#E0F2FE',
+        'light-on-info-bg': '#0C4A6E',
+        'light-hero-mint': '#ECFDF5',
+        'light-error': '#B91C1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-safe': '#15803D',
+        'light-on-safe': '#FFFFFF',
+        'light-safe-container': '#DCFCE7',
+        'light-on-safe-container': '#14532D',
+        'light-cat-purple-bg': '#F3E8FF',
+        'light-cat-purple-fg': '#7E22CE',
+        'light-cat-teal-bg': '#CCFBF1',
+        'light-cat-teal-fg': '#0F766E',
+        'light-cat-blue-bg': '#DBEAFE',
+        'light-cat-blue-fg': '#1D4ED8',
+        'light-cat-orange-bg': '#FFEDD5',
+        'light-cat-orange-fg': '#C2410C',
+        'light-cat-pink-bg': '#FCE7F3',
+        'light-cat-pink-fg': '#BE185D',
+        'light-cat-indigo-bg': '#E0E7FF',
+        'light-cat-indigo-fg': '#4338CA',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-info-bg': '#0C4A6E',
+        'dark-on-info-bg': '#E0F2FE',
+        'dark-hero-mint': '#062C2B',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-container-lowest': '#0F172A',
+        'dark-surface-container-low': '#131C31',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-safe': '#86EFAC',
+        'dark-on-safe': '#052E16',
+        'dark-safe-container': '#14532D',
+        'dark-on-safe-container': '#DCFCE7',
+        'dark-cat-purple-bg': '#3B0764',
+        'dark-cat-purple-fg': '#D8B4FE',
+        'dark-cat-teal-bg': '#134E4A',
+        'dark-cat-teal-fg': '#5EEAD4',
+        'dark-cat-blue-bg': '#1E3A8A',
+        'dark-cat-blue-fg': '#93C5FD',
+        'dark-cat-orange-bg': '#7C2D12',
+        'dark-cat-orange-fg': '#FDBA74',
+        'dark-cat-pink-bg': '#831843',
+        'dark-cat-pink-fg': '#F9A8D4',
+        'dark-cat-indigo-bg': '#312E81',
+        'dark-cat-indigo-fg': '#A5B4FC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Noto Sans Devanagari"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['17px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'hindi-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Top Navigation -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+      <div class="max-w-[1200px] mx-auto px-lg h-[72px] flex items-center justify-between gap-lg">
+        <a href="../landing/LandingPage.html" class="flex items-center gap-sm shrink-0">
+          <div class="w-[40px] h-[40px] rounded-md bg-light-primary dark:bg-dark-primary flex items-center justify-center text-light-on-primary dark:text-dark-on-primary">
+            <svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5L4.5 5.6V11.2C4.5 16.1 7.7 20.5 12 22C16.3 20.5 19.5 16.1 19.5 11.2V5.6L12 2.5Z"></path><path d="M7.2 11.5C8.5 9.3 10.1 8.3 12 8.3C13.9 8.3 15.5 9.3 16.8 11.5C15.5 13.7 13.9 14.7 12 14.7C10.1 14.7 8.5 13.7 7.2 11.5Z"></path><circle cx="12" cy="11.5" r="1.6" fill="currentColor" stroke="none"></circle></svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface leading-none">Satark AI</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Digital Safety Assistant</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-xs">
+          <a href="../landing/LandingPage.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">Home</span></a>
+          <a href="../analysis-workspace/AnalysisWorkspace.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">Analyze</span></a>
+          <a href="../awareness-centre/AwarenessCentre.html" aria-current="page" class="px-md py-sm rounded-md bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary font-label text-label-lg"><span data-design-text-token="label-lg">Awareness</span></a>
+          <a href="../analysis-history/AnalysisHistory.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">History</span></a>
+          <a href="../settings/Settings.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">Settings</span></a>
+        </nav>
+
+        <div class="flex items-center gap-sm">
+          <button id="lang-toggle" type="button" aria-label="Switch language between English and Hindi" class="min-h-[40px] px-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-md">
+            <span data-design-text-token="label-md">EN | हिंदी</span>
+          </button>
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <a href="../auth/LoginRegister.html" class="hidden sm:inline-flex items-center justify-center min-h-[40px] px-md rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md">
+            <span data-design-text-token="label-md">Sign in</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-lg py-2xl flex flex-col gap-xl">
+      <div class="flex flex-col gap-sm max-w-2xl">
+        <h1 id="page-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-en="Scam awareness centre" data-hi="धोखाधड़ी जागरूकता केंद्र">
+          Scam awareness centre
+        </h1>
+        <p id="page-subtitle" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" data-en="Plain-language guides to help you and your family recognize common digital frauds before they happen." data-hi="आपको और आपके परिवार को आम डिजिटल धोखाधड़ी को पहचानने में मदद करने के लिए सरल भाषा में गाइड।">
+          Plain-language guides to help you and your family recognize common digital frauds before they happen.
+        </p>
+      </div>
+
+      <!-- Search & Category Filters -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+        <div class="relative w-full md:max-w-sm flex items-center">
+          <span aria-hidden="true" class="material-symbols-outlined absolute left-md text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none">search</span>
+          <input id="awareness-search" type="search" placeholder="Search guides (e.g. UPI, KYC, job)..." class="min-h-[48px] w-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low pl-[44px] pr-md py-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant">
+        </div>
+
+        <div class="flex flex-wrap items-center gap-xs" role="group" aria-label="Filter by scam category">
+          <button type="button" data-filter="all" class="filter-chip min-h-[40px] px-md rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md">All</button>
+          <button type="button" data-filter="phishing" class="filter-chip min-h-[40px] px-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Phishing</button>
+          <button type="button" data-filter="jobs" class="filter-chip min-h-[40px] px-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Fake Jobs</button>
+          <button type="button" data-filter="banking" class="filter-chip min-h-[40px] px-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Banking</button>
+          <button type="button" data-filter="digital-arrest" class="filter-chip min-h-[40px] px-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Digital Arrest</button>
+          <button type="button" data-filter="upi" class="filter-chip min-h-[40px] px-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">UPI Fraud</button>
+          <button type="button" data-filter="impersonation" class="filter-chip min-h-[40px] px-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Impersonation</button>
+        </div>
+      </div>
+
+      <!-- 6 Educational Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg items-stretch">
+        <!-- 1. Digital Arrest Scams -->
+        <a href="../awareness-article/AwarenessArticle.html" data-cat="digital-arrest" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="guide-card h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col justify-between gap-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-light-cat-purple-bg dark:bg-dark-cat-purple-bg text-light-cat-purple-fg dark:text-dark-cat-purple-fg">Digital Arrest</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4 min read</span>
+            </div>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">How &#34;Digital Arrest&#34; scams work and why they are fake</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Learn why real police or CBI officers never interrogate citizens over WhatsApp or Skype video calls.
+            </p>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary inline-flex items-center gap-xs">
+            Read guide <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+
+        <!-- 2. UPI Fraud -->
+        <a href="../awareness-article/AwarenessArticle.html" data-cat="upi" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="guide-card h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col justify-between gap-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-light-cat-teal-bg dark:bg-dark-cat-teal-bg text-light-cat-teal-fg dark:text-dark-cat-teal-fg">UPI Fraud</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">3 min read</span>
+            </div>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">You never enter a UPI PIN to receive money</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Spot collect requests and fake QR codes used on second-hand marketplaces and refund calls.
+            </p>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary inline-flex items-center gap-xs">
+            Read guide <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+
+        <!-- 3. Phishing -->
+        <a href="../awareness-article/AwarenessArticle.html" data-cat="phishing" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="guide-card h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col justify-between gap-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-light-cat-blue-bg dark:bg-dark-cat-blue-bg text-light-cat-blue-fg dark:text-dark-cat-blue-fg">Phishing</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">3 min read</span>
+            </div>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Spotting lookalike bank &amp; bill payment links</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              A quick checklist to tell an official website domain apart from a disguised phishing URL.
+            </p>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary inline-flex items-center gap-xs">
+            Read guide <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+
+        <!-- 4. Fake Job Offers -->
+        <a href="../awareness-article/AwarenessArticle.html" data-cat="jobs" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="guide-card h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col justify-between gap-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-light-cat-orange-bg dark:bg-dark-cat-orange-bg text-light-cat-orange-fg dark:text-dark-cat-orange-fg">Fake Job Offers</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">5 min read</span>
+            </div>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Part-time Telegram &amp; WhatsApp task scams</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Why scammers pay small amounts at first before asking for large &#34;prepaid task&#34; deposits.
+            </p>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary inline-flex items-center gap-xs">
+            Read guide <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+
+        <!-- 5. Banking Fraud -->
+        <a href="../awareness-article/AwarenessArticle.html" data-cat="banking" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="guide-card h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col justify-between gap-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-light-cat-blue-bg dark:bg-dark-cat-blue-bg text-light-cat-blue-fg dark:text-dark-cat-blue-fg">Banking Fraud</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4 min read</span>
+            </div>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">KYC expiry alerts &amp; screen-sharing apps</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Never install remote-control apps or share OTPs with callers claiming to be bank support.
+            </p>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary inline-flex items-center gap-xs">
+            Read guide <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+
+        <!-- 6. Impersonation -->
+        <a href="../awareness-article/AwarenessArticle.html" data-cat="impersonation" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="guide-card h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col justify-between gap-md hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change">
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-light-cat-pink-bg dark:bg-dark-cat-pink-bg text-light-cat-pink-fg dark:text-dark-cat-pink-fg">Impersonation</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">3 min read</span>
+            </div>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">When a relative or boss texts from a new number</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Always call the person&#39;s original saved number before sending urgent money.
+            </p>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-dark-primary inline-flex items-center gap-xs">
+            Read guide <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+      </div>
+    </main>
+
+    <!-- Shared Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+      <div class="max-w-[1200px] mx-auto px-lg py-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Satark AI</span>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
+            Independent consumer fraud awareness tool. AI assessments are advisory and cannot guarantee safety. For cybercrime emergencies in India, call <strong class="font-mono text-mono-md">1930</strong> or visit <strong class="font-mono text-mono-md">cybercrime.gov.in</strong>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-lg">
+          <a href="../awareness-centre/AwarenessCentre.html" class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Awareness Centre</span></a>
+          <a href="../analysis-history/AnalysisHistory.html" class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Analysis History</span></a>
+          <a href="../settings/Settings.html" class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Privacy &amp; Settings</span></a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) themeBtn.addEventListener('click', function () { document.documentElement.classList.toggle('dark'); });
+
+      var langBtn = document.getElementById('lang-toggle');
+      var isHi = false;
+      if (langBtn) {
+        langBtn.addEventListener('click', function () {
+          isHi = !isHi;
+          document.documentElement.lang = isHi ? 'hi' : 'en';
+          ['page-title', 'page-subtitle'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = isHi ? el.getAttribute('data-hi') : el.getAttribute('data-en');
+            if (isHi) el.classList.add('font-hindi'); else el.classList.remove('font-hindi');
+          });
+        });
+      }
+
+      var chips = document.querySelectorAll('.filter-chip');
+      var cards = document.querySelectorAll('.guide-card');
+      var searchInput = document.getElementById('awareness-search');
+      var activeCat = 'all';
+
+      function applyFilters() {
+        var q = (searchInput && searchInput.value ? searchInput.value : '').toLowerCase();
+        cards.forEach(function (card) {
+          var catMatch = activeCat === 'all' || card.getAttribute('data-cat') === activeCat;
+          var textMatch = !q || card.textContent.toLowerCase().indexOf(q) !== -1;
+          card.hidden = !(catMatch && textMatch);
+        });
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          activeCat = chip.getAttribute('data-filter');
+          chips.forEach(function (c) {
+            c.classList.remove('bg-light-primary', 'text-light-on-primary', 'dark:bg-dark-primary', 'dark:text-dark-on-primary');
+            c.classList.add('border', 'border-light-outline-variant', 'dark:border-dark-outline-variant', 'bg-light-surface-container-lowest', 'dark:bg-dark-surface-container-low', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          });
+          chip.classList.add('bg-light-primary', 'text-light-on-primary', 'dark:bg-dark-primary', 'dark:text-dark-on-primary');
+          chip.classList.remove('border', 'border-light-outline-variant', 'dark:border-dark-outline-variant', 'bg-light-surface-container-lowest', 'dark:bg-dark-surface-container-low', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          applyFilters();
+        });
+      });
+
+      if (searchInput) searchInput.addEventListener('input', applyFilters);
+    })();
+  </script>
+
+
+</body></html>

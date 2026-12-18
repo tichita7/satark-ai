@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Satark AI — Mobile Home</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-teal': '#005B57',
+        'brand-navy': '#0F172A',
+        'accent': '#14B8A6',
+        'light-primary': '#005B57',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#004D49',
+        'light-secondary': '#0F172A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#0F172A',
+        'light-info-bg': '#E0F2FE',
+        'light-on-info-bg': '#0C4A6E',
+        'light-hero-mint': '#ECFDF5',
+        'light-error': '#B91C1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-safe': '#15803D',
+        'light-on-safe': '#FFFFFF',
+        'light-safe-container': '#DCFCE7',
+        'light-on-safe-container': '#14532D',
+        'light-cat-purple-bg': '#F3E8FF',
+        'light-cat-purple-fg': '#7E22CE',
+        'light-cat-teal-bg': '#CCFBF1',
+        'light-cat-teal-fg': '#0F766E',
+        'light-cat-blue-bg': '#DBEAFE',
+        'light-cat-blue-fg': '#1D4ED8',
+        'light-cat-orange-bg': '#FFEDD5',
+        'light-cat-orange-fg': '#C2410C',
+        'light-cat-pink-bg': '#FCE7F3',
+        'light-cat-pink-fg': '#BE185D',
+        'light-cat-indigo-bg': '#E0E7FF',
+        'light-cat-indigo-fg': '#4338CA',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-info-bg': '#0C4A6E',
+        'dark-on-info-bg': '#E0F2FE',
+        'dark-hero-mint': '#062C2B',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-container-lowest': '#0F172A',
+        'dark-surface-container-low': '#131C31',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-safe': '#86EFAC',
+        'dark-on-safe': '#052E16',
+        'dark-safe-container': '#14532D',
+        'dark-on-safe-container': '#DCFCE7',
+        'dark-cat-purple-bg': '#3B0764',
+        'dark-cat-purple-fg': '#D8B4FE',
+        'dark-cat-teal-bg': '#134E4A',
+        'dark-cat-teal-fg': '#5EEAD4',
+        'dark-cat-blue-bg': '#1E3A8A',
+        'dark-cat-blue-fg': '#93C5FD',
+        'dark-cat-orange-bg': '#7C2D12',
+        'dark-cat-orange-fg': '#FDBA74',
+        'dark-cat-pink-bg': '#831843',
+        'dark-cat-pink-fg': '#F9A8D4',
+        'dark-cat-indigo-bg': '#312E81',
+        'dark-cat-indigo-fg': '#A5B4FC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Noto Sans Devanagari"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['17px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'hindi-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col pb-[76px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Top Header -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-md h-[64px] flex items-center justify-between gap-sm">
+      <a href="../landing-mobile/LandingPageMobile.html" class="flex items-center gap-sm">
+        <div class="w-[36px] h-[36px] rounded-md bg-light-primary dark:bg-dark-primary flex items-center justify-center text-light-on-primary dark:text-dark-on-primary">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2.5L4.5 5.6V11.2C4.5 16.1 7.7 20.5 12 22C16.3 20.5 19.5 16.1 19.5 11.2V5.6L12 2.5Z"></path>
+            <path d="M7.2 11.5C8.5 9.3 10.1 8.3 12 8.3C13.9 8.3 15.5 9.3 16.8 11.5C15.5 13.7 13.9 14.7 12 14.7C10.1 14.7 8.5 13.7 7.2 11.5Z"></path>
+            <circle cx="12" cy="11.5" r="1.6" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Satark AI</span>
+      </a>
+      <div class="flex items-center gap-xs">
+        <button id="lang-toggle" type="button" class="min-h-[36px] px-sm rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm"><span data-design-text-token="label-sm">EN | हिंदी</span></button>
+        <button id="theme-toggle" type="button" aria-label="Toggle theme" class="w-[36px] h-[36px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center text-light-on-surface dark:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-xl">
+      <!-- Mobile Hero (restrained mint-to-blue gradient) -->
+      <section class="px-md py-lg border-b border-light-outline-variant dark:border-dark-outline-variant bg-gradient-to-br from-light-hero-mint to-light-info-bg dark:from-dark-hero-mint dark:to-dark-surface flex flex-col gap-md">
+        <div class="inline-flex items-center gap-xs self-start px-sm py-xs rounded-full bg-light-surface-container-lowest/90 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-primary dark:text-dark-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">India-first digital safety</span>
+        </div>
+        <h1 id="hero-headline" data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface text-balance">
+          Think before you trust.
+        </h1>
+        <p id="hero-subcopy" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Check suspicious WhatsApp messages, SMS alerts, job offers, screenshots, and links before you reply or pay—no sign-in needed.
+        </p>
+        <a href="../analysis-workspace-mobile/AnalysisWorkspaceMobile.html" class="inline-flex items-center justify-center gap-sm min-h-[52px] w-full rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search_check</span>
+          <span data-design-text-token="label-lg">Analyze a suspicious message</span>
+        </a>
+      </section>
+
+      <!-- Illustrative Example -->
+      <section class="mx-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Illustrative example</span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">High Risk</span>
+          </span>
+        </div>
+        <p id="sample-msg" data-design-text-token="body-sm" class="font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface bg-light-surface-container-low dark:bg-dark-surface-container p-sm rounded-sm">
+          &#34;Your bank account will be blocked today. Update PAN at sbi-kyc-check.example&#34;
+        </p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <strong>Why it&#39;s risky:</strong> Lookalike domain. Never enter banking details on unverified URLs.
+        </p>
+      </section>
+
+      <!-- Quick Scam Categories -->
+      <section class="px-md flex flex-col gap-md">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Common scams we check</h2>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+            <div class="w-[36px] h-[36px] rounded-md bg-light-cat-purple-bg text-light-cat-purple-fg dark:bg-dark-cat-purple-bg dark:text-dark-cat-purple-fg flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">gavel</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Digital arrest</span>
+          </div>
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+            <div class="w-[36px] h-[36px] rounded-md bg-light-cat-teal-bg text-light-cat-teal-fg dark:bg-dark-cat-teal-bg dark:text-dark-cat-teal-fg flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_scanner</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">UPI fraud</span>
+          </div>
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+            <div class="w-[36px] h-[36px] rounded-md bg-light-cat-blue-bg text-light-cat-blue-fg dark:bg-dark-cat-blue-bg dark:text-dark-cat-blue-fg flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Bank phishing</span>
+          </div>
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+            <div class="w-[36px] h-[36px] rounded-md bg-light-cat-orange-bg text-light-cat-orange-fg dark:bg-dark-cat-orange-bg dark:text-dark-cat-orange-fg flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">work_outline</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Fake jobs</span>
+          </div>
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+            <div class="w-[36px] h-[36px] rounded-md bg-light-cat-pink-bg text-light-cat-pink-fg dark:bg-dark-cat-pink-bg dark:text-dark-cat-pink-fg flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_alert</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Impersonation</span>
+          </div>
+          <div class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-md flex flex-col gap-sm">
+            <div class="w-[36px] h-[36px] rounded-md bg-light-cat-indigo-bg text-light-cat-indigo-fg dark:bg-dark-cat-indigo-bg dark:text-dark-cat-indigo-fg flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Courier scams</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Emergency Helpline Note -->
+      <section class="mx-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container p-md flex items-center justify-between gap-sm">
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Cybercrime Helpline</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Call if you lost money</span>
+        </div>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md px-md py-xs rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary">1930</span>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 z-30 h-[68px] border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low grid grid-cols-4">
+      <a href="../landing-mobile/LandingPageMobile.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../analysis-workspace-mobile/AnalysisWorkspaceMobile.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search_check</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Analyze</span>
+      </a>
+      <a href="../awareness-centre-mobile/AwarenessCentreMobile.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Guides</span>
+      </a>
+      <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+  <script>
+    (function () {
+      var themeBtn = document.getElementById('theme-toggle');
+      var langBtn = document.getElementById('lang-toggle');
+      if (themeBtn) themeBtn.addEventListener('click', function () { document.documentElement.classList.toggle('dark'); });
+      if (langBtn) {
+        var isHindi = false;
+        langBtn.addEventListener('click', function () {
+          isHindi = !isHindi;
+          var h1 = document.getElementById('hero-headline');
+          var sub = document.getElementById('hero-subcopy');
+          var msg = document.getElementById('sample-msg');
+          if (h1) h1.textContent = isHindi ? 'भरोसा करने से पहले सोचें।' : 'Think before you trust.';
+          if (sub) sub.textContent = isHindi ? 'कोई भी संदिग्ध WhatsApp संदेश, नौकरी का ऑफर, बैंक KYC लिंक या "डिजिटल अरेस्ट" कॉल जांचें—बिना साइन-इन किए।' : 'Check suspicious WhatsApp messages, SMS alerts, job offers, screenshots, and links before you reply or pay—no sign-in needed.';
+          if (msg) msg.textContent = isHindi ? '"प्रिय ग्राहक, आपका बैंक खाता आज बंद हो जाएगा। तुरंत PAN अपडेट करें: sbi-kyc-check.example"' : '"Your bank account will be blocked today. Update PAN at sbi-kyc-check.example"';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

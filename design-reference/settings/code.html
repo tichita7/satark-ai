@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Satark AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-teal': '#005B57',
+        'brand-navy': '#0F172A',
+        'accent': '#14B8A6',
+        'light-primary': '#005B57',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#004D49',
+        'light-secondary': '#0F172A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#0F172A',
+        'light-info-bg': '#E0F2FE',
+        'light-on-info-bg': '#0C4A6E',
+        'light-hero-mint': '#ECFDF5',
+        'light-error': '#B91C1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-safe': '#15803D',
+        'light-on-safe': '#FFFFFF',
+        'light-safe-container': '#DCFCE7',
+        'light-on-safe-container': '#14532D',
+        'light-cat-purple-bg': '#F3E8FF',
+        'light-cat-purple-fg': '#7E22CE',
+        'light-cat-teal-bg': '#CCFBF1',
+        'light-cat-teal-fg': '#0F766E',
+        'light-cat-blue-bg': '#DBEAFE',
+        'light-cat-blue-fg': '#1D4ED8',
+        'light-cat-orange-bg': '#FFEDD5',
+        'light-cat-orange-fg': '#C2410C',
+        'light-cat-pink-bg': '#FCE7F3',
+        'light-cat-pink-fg': '#BE185D',
+        'light-cat-indigo-bg': '#E0E7FF',
+        'light-cat-indigo-fg': '#4338CA',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-info-bg': '#0C4A6E',
+        'dark-on-info-bg': '#E0F2FE',
+        'dark-hero-mint': '#062C2B',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-container-lowest': '#0F172A',
+        'dark-surface-container-low': '#131C31',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-safe': '#86EFAC',
+        'dark-on-safe': '#052E16',
+        'dark-safe-container': '#14532D',
+        'dark-on-safe-container': '#DCFCE7',
+        'dark-cat-purple-bg': '#3B0764',
+        'dark-cat-purple-fg': '#D8B4FE',
+        'dark-cat-teal-bg': '#134E4A',
+        'dark-cat-teal-fg': '#5EEAD4',
+        'dark-cat-blue-bg': '#1E3A8A',
+        'dark-cat-blue-fg': '#93C5FD',
+        'dark-cat-orange-bg': '#7C2D12',
+        'dark-cat-orange-fg': '#FDBA74',
+        'dark-cat-pink-bg': '#831843',
+        'dark-cat-pink-fg': '#F9A8D4',
+        'dark-cat-indigo-bg': '#312E81',
+        'dark-cat-indigo-fg': '#A5B4FC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Noto Sans Devanagari"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['17px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'hindi-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Top Navigation -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+      <div class="max-w-[1200px] mx-auto px-lg h-[72px] flex items-center justify-between gap-lg">
+        <a href="../landing/LandingPage.html" class="flex items-center gap-sm shrink-0">
+          <div class="w-[40px] h-[40px] rounded-md bg-light-primary dark:bg-dark-primary flex items-center justify-center text-light-on-primary dark:text-dark-on-primary">
+            <svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5L4.5 5.6V11.2C4.5 16.1 7.7 20.5 12 22C16.3 20.5 19.5 16.1 19.5 11.2V5.6L12 2.5Z"></path><path d="M7.2 11.5C8.5 9.3 10.1 8.3 12 8.3C13.9 8.3 15.5 9.3 16.8 11.5C15.5 13.7 13.9 14.7 12 14.7C10.1 14.7 8.5 13.7 7.2 11.5Z"></path><circle cx="12" cy="11.5" r="1.6" fill="currentColor" stroke="none"></circle></svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface leading-none">Satark AI</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Digital Safety Assistant</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-xs">
+          <a href="../landing/LandingPage.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">Home</span></a>
+          <a href="../analysis-workspace/AnalysisWorkspace.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">Analyze</span></a>
+          <a href="../awareness-centre/AwarenessCentre.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">Awareness</span></a>
+          <a href="../analysis-history/AnalysisHistory.html" class="px-md py-sm rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg"><span data-design-text-token="label-lg">History</span></a>
+          <a href="../settings/Settings.html" aria-current="page" class="px-md py-sm rounded-md bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary font-label text-label-lg"><span data-design-text-token="label-lg">Settings</span></a>
+        </nav>
+
+        <div class="flex items-center gap-sm">
+          <button id="lang-toggle" type="button" aria-label="Switch language between English and Hindi" class="min-h-[40px] px-md rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-md"><span data-design-text-token="label-md">EN | हिंदी</span></button>
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle light or dark theme" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <a href="../auth/LoginRegister.html" class="hidden sm:inline-flex items-center justify-center min-h-[40px] px-md rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md"><span data-design-text-token="label-md">Sign in</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[880px] w-full mx-auto px-lg py-2xl flex flex-col gap-xl">
+      <div class="flex flex-col gap-xs">
+        <h1 id="page-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-en="Settings &amp; preferences" data-hi="सेटिंग्स और प्राथमिकताएँ">
+          Settings &amp; preferences
+        </h1>
+        <p id="page-subtitle" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" data-en="Customize language, reading comfort, theme, and how your analysis data is handled." data-hi="भाषा, पढ़ने की सुविधा, थीम और आपके विश्लेषण डेटा के प्रबंधन को अपनी पसंद के अनुसार बदलें।">
+          Customize language, reading comfort, theme, and how your analysis data is handled.
+        </p>
+      </div>
+
+      <!-- Language & Appearance -->
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-xl flex flex-col gap-lg">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          Language &amp; appearance
+        </h2>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Preferred language</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Applies to menus, risk explanations, and awareness guides.</span>
+          </div>
+          <select class="min-h-[48px] rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container px-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+            <option value="en">English (India)</option>
+            <option value="hi">हिंदी (Hindi)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Theme mode</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Switch between light mode and deep-navy dark mode.</span>
+          </div>
+          <div class="inline-flex p-xs rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-xs">
+            <button type="button" id="set-light" class="min-h-[40px] px-md rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-primary dark:text-dark-on-surface-variant font-label text-label-md">Light</button>
+            <button type="button" id="set-dark" class="min-h-[40px] px-md rounded-sm bg-transparent text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-primary font-label text-label-md">Dark</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Accessibility Preferences -->
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-xl flex flex-col gap-lg">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          Accessibility
+        </h2>
+
+        <label class="flex items-center justify-between gap-md cursor-pointer pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Larger reading text</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Increases explanation and button label sizes for easier reading.</span>
+          </div>
+          <input type="checkbox" class="w-[24px] h-[24px] rounded-sm text-light-primary focus:ring-light-primary">
+        </label>
+
+        <label class="flex items-center justify-between gap-md cursor-pointer">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Auto-play voice summary on results</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Automatically reads out the risk level and recommended actions.</span>
+          </div>
+          <input type="checkbox" class="w-[24px] h-[24px] rounded-sm text-light-primary focus:ring-light-primary">
+        </label>
+      </section>
+
+      <!-- Privacy & Data Controls -->
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-xl flex flex-col gap-lg">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">
+          Privacy &amp; data controls
+        </h2>
+
+        <label class="flex items-center justify-between gap-md cursor-pointer pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Save local analysis history (opt-in)</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Off by default. Turn on to keep masked summaries in this browser for your own reference.</span>
+          </div>
+          <input type="checkbox" class="w-[24px] h-[24px] rounded-sm text-light-primary focus:ring-light-primary">
+        </label>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md pt-xs">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-error dark:text-dark-error">Delete all saved data</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Permanently removes your local analysis history and preferences.</span>
+          </div>
+          <button type="button" class="min-h-[44px] px-lg rounded-md border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-label text-label-lg self-start">
+            <span data-design-text-token="label-lg">Delete my data</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
+      <div class="max-w-[1200px] mx-auto px-lg py-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Satark AI</span>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-xl">
+            Independent consumer fraud awareness tool. AI assessments are advisory and cannot guarantee safety. For cybercrime emergencies in India, call <strong class="font-mono text-mono-md">1930</strong> or visit <strong class="font-mono text-mono-md">cybercrime.gov.in</strong>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-lg">
+          <a href="../awareness-centre/AwarenessCentre.html" class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Awareness Centre</span></a>
+          <a href="../analysis-history/AnalysisHistory.html" class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Analysis History</span></a>
+          <a href="../settings/Settings.html" class="text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md"><span data-design-text-token="label-md">Privacy &amp; Settings</span></a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+  <script>
+    (function () {
+      var themeBtn = document.getElementById('theme-toggle');
+      var setLight = document.getElementById('set-light');
+      var setDark = document.getElementById('set-dark');
+      if (themeBtn) themeBtn.addEventListener('click', function () { document.documentElement.classList.toggle('dark'); });
+      if (setLight) setLight.addEventListener('click', function () { document.documentElement.classList.remove('dark'); });
+      if (setDark) setDark.addEventListener('click', function () { document.documentElement.classList.add('dark'); });
+
+      var langBtn = document.getElementById('lang-toggle');
+      var isHi = false;
+      if (langBtn) {
+        langBtn.addEventListener('click', function () {
+          isHi = !isHi;
+          document.documentElement.lang = isHi ? 'hi' : 'en';
+          ['page-title', 'page-subtitle'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = isHi ? el.getAttribute('data-hi') : el.getAttribute('data-en');
+            if (isHi) el.classList.add('font-hindi'); else el.classList.remove('font-hindi');
+          });
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

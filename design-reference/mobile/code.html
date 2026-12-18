@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analysis Results — Satark AI Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-teal': '#005B57',
+        'brand-navy': '#0F172A',
+        'accent': '#14B8A6',
+        'light-primary': '#005B57',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#CCFBF1',
+        'light-on-primary-container': '#004D49',
+        'light-secondary': '#0F172A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#0F172A',
+        'light-info-bg': '#E0F2FE',
+        'light-on-info-bg': '#0C4A6E',
+        'light-hero-mint': '#ECFDF5',
+        'light-error': '#B91C1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-safe': '#15803D',
+        'light-on-safe': '#FFFFFF',
+        'light-safe-container': '#DCFCE7',
+        'light-on-safe-container': '#14532D',
+        'light-cat-purple-bg': '#F3E8FF',
+        'light-cat-purple-fg': '#7E22CE',
+        'light-cat-teal-bg': '#CCFBF1',
+        'light-cat-teal-fg': '#0F766E',
+        'light-cat-blue-bg': '#DBEAFE',
+        'light-cat-blue-fg': '#1D4ED8',
+        'light-cat-orange-bg': '#FFEDD5',
+        'light-cat-orange-fg': '#C2410C',
+        'light-cat-pink-bg': '#FCE7F3',
+        'light-cat-pink-fg': '#BE185D',
+        'light-cat-indigo-bg': '#E0E7FF',
+        'light-cat-indigo-fg': '#4338CA',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#115E59',
+        'dark-on-primary-container': '#CCFBF1',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-info-bg': '#0C4A6E',
+        'dark-on-info-bg': '#E0F2FE',
+        'dark-hero-mint': '#062C2B',
+        'dark-error': '#FCA5A5',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0B1120',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#0B1120',
+        'dark-surface-container-lowest': '#0F172A',
+        'dark-surface-container-low': '#131C31',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#1E293B',
+        'dark-warning': '#FCD34D',
+        'dark-on-warning': '#451A03',
+        'dark-warning-container': '#78350F',
+        'dark-on-warning-container': '#FEF3C7',
+        'dark-safe': '#86EFAC',
+        'dark-on-safe': '#052E16',
+        'dark-safe-container': '#14532D',
+        'dark-on-safe-container': '#DCFCE7',
+        'dark-cat-purple-bg': '#3B0764',
+        'dark-cat-purple-fg': '#D8B4FE',
+        'dark-cat-teal-bg': '#134E4A',
+        'dark-cat-teal-fg': '#5EEAD4',
+        'dark-cat-blue-bg': '#1E3A8A',
+        'dark-cat-blue-fg': '#93C5FD',
+        'dark-cat-orange-bg': '#7C2D12',
+        'dark-cat-orange-fg': '#FDBA74',
+        'dark-cat-pink-bg': '#831843',
+        'dark-cat-pink-fg': '#F9A8D4',
+        'dark-cat-indigo-bg': '#312E81',
+        'dark-cat-indigo-fg': '#A5B4FC',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Noto Sans Devanagari"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['17px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'hindi-md': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col pb-[76px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Top Header -->
+    <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low px-md h-[64px] flex items-center justify-between gap-sm">
+      <a href="../analysis-workspace-mobile/AnalysisWorkspaceMobile.html" class="inline-flex items-center gap-xs text-light-primary dark:text-dark-primary font-label text-label-md">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">New check</span>
+      </a>
+      <button id="read-aloud-btn" type="button" aria-pressed="false" aria-label="Listen to analysis summary aloud" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded-md border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">
+        <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">volume_up</span>
+        <span data-design-text-token="label-sm">Listen</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-md py-lg flex flex-col gap-lg">
+      <!-- Risk Banner -->
+      <section class="rounded-lg border border-light-error dark:border-dark-error bg-light-error-container dark:bg-dark-error-container p-lg flex flex-col gap-sm">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[24px] text-light-on-error-container dark:text-dark-on-error-container" aria-hidden="true">gpp_maybe</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-error-container dark:text-dark-on-error-container">HIGH RISK · Digital Arrest Scam</span>
+        </div>
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-error-container dark:text-dark-on-error-container">
+          Strong signs of an impersonation scam
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-error-container dark:text-dark-on-error-container">
+          Indian police and Customs do not conduct &#34;digital arrests&#34; or demand money over Skype or WhatsApp.
+        </p>
+      </section>
+
+      <!-- Warning Signs -->
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col gap-md">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Warning signs found</h2>
+        <ul class="flex flex-col gap-sm">
+          <li class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-error dark:text-dark-error mt-xs" aria-hidden="true">error</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Artificial 2-hour deadline to create panic.</span>
+          </li>
+          <li class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-error dark:text-dark-error mt-xs" aria-hidden="true">error</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Demand for a private Skype video call.</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Official Source Citation -->
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">I4C / MHA Advisory</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Nov 2025</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          No Indian law enforcement agency conducts video-call arrests.
+        </p>
+        <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-xs text-light-primary dark:text-dark-primary font-label text-label-sm">
+          <span>cybercrime.gov.in</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+        </a>
+      </section>
+
+      <!-- What To Do -->
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-lg flex flex-col gap-md">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">What to do now</h2>
+        <ul class="flex flex-col gap-sm">
+          <li class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-safe dark:text-dark-safe mt-xs" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Do not join the video call or send money.</span>
+          </li>
+          <li class="flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-safe dark:text-dark-safe mt-xs" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Call <strong>1930</strong> or visit <strong>cybercrime.gov.in</strong> to report.</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Disclaimer -->
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant px-xs">
+        AI analysis is advisory and cannot guarantee whether a message is safe. Always verify with your bank or official source.
+      </p>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 z-30 h-[68px] border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low grid grid-cols-4">
+      <a href="../landing-mobile/LandingPageMobile.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../analysis-workspace-mobile/AnalysisWorkspaceMobile.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search_check</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Analyze</span>
+      </a>
+      <a href="../awareness-centre-mobile/AwarenessCentreMobile.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Guides</span>
+      </a>
+      <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

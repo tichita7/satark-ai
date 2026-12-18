@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { SatarkLogo } from "./SatarkLogo";
+import { ThemeToggle } from "./ThemeToggle";
+
+const DESKTOP_NAV_ITEMS = [
+  { href: "/", label: "Home" },
+  { href: "/analyze", label: "Analyze" },
+  { href: "/awareness", label: "Awareness" },
+  { href: "/history", label: "History" },
+  { href: "/settings", label: "Settings" },
+] as const;
+
+export function Header() {
+  const pathname = usePathname();
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-outline-variant bg-chrome-surface">
+      <div className="max-w-[1200px] mx-auto px-4 lg:px-6 h-[64px] md:h-[72px] flex items-center justify-between gap-2 lg:gap-6">
+        <SatarkLogo size="md" showSubtitle responsiveSubtitle />
+
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+          {DESKTOP_NAV_ITEMS.map((item) => {
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`whitespace-nowrap md:px-2 lg:px-4 py-2 rounded-md font-label md:text-label-md lg:text-label-lg transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                  isActive
+                    ? "bg-surface-container text-primary"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            aria-label="Language selector: English and Hindi (coming in next phase)"
+            title="English & Hindi language toggle (Phase 2)"
+            className="whitespace-nowrap min-h-[36px] md:min-h-[40px] px-2 md:px-3 lg:px-4 rounded-md border border-outline-variant bg-surface-card dark:bg-surface-container text-on-surface font-label text-label-sm md:text-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer"
+          >
+            EN | हिंदी
+          </button>
+
+          <ThemeToggle />
+
+          <Link
+            href="/login"
+            className="whitespace-nowrap hidden sm:inline-flex items-center justify-center min-h-[40px] px-3 lg:px-4 rounded-md bg-secondary-container text-on-secondary-container font-label text-label-md hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Sign in
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
