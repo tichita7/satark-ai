@@ -17,7 +17,11 @@ import {
 import { formatVectorLiteral } from "../src/db/vector";
 import { PostgresAdvisoryRepository } from "../src/repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "../src/repositories/analysisMetadataRepository";
-import { createSilentLogger, createTestConfig } from "./helpers";
+import {
+  createSilentLogger,
+  createTestConfig,
+  verifyIntegrationDatabaseTarget,
+} from "./helpers";
 
 describe("Database abstractions, pgvector helpers, migrations & repositories", () => {
   it("formats pgvector literals and rejects dimension mismatches or non-finite values", () => {
@@ -81,7 +85,10 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
       768,
       createSilentLogger(),
     );
-    assert.deepEqual(firstRun.applied, ["001_initial_schema.sql"]);
+    assert.deepEqual(firstRun.applied, [
+      "001_initial_schema.sql",
+      "002_advisory_supersession.sql",
+    ]);
     assert.deepEqual(firstRun.skipped, []);
     assert.ok(executedQueries.some((q) => q.includes("pg_advisory_xact_lock")));
 
@@ -92,7 +99,10 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
       createSilentLogger(),
     );
     assert.deepEqual(secondRun.applied, []);
-    assert.deepEqual(secondRun.skipped, ["001_initial_schema.sql"]);
+    assert.deepEqual(secondRun.skipped, [
+      "001_initial_schema.sql",
+      "002_advisory_supersession.sql",
+    ]);
 
     // Tampered checksum should fail fast
     storedVersions.set("001_initial_schema.sql", "tampered-checksum");
@@ -235,5 +245,94 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
 
     assert.equal(metaResult.id, "uuid-1");
     assert.match(calls[1]?.text ?? "", /INSERT INTO analysis_metadata/);
+  });
+
+  it("enforces development branch identity and non-production guards for integration tests", () => {
+    assert.throws(
+      () =>
+        verifyIntegrationDatabaseTarget({
+          nodeEnv: "production",
+          databaseUrl: "postgresql://u:p@localhost:5432/satark_ai",
+          actualDatabaseName: "satark_ai",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: null,
+          expectedNeonBranchId: undefined,
+        }),
+      /NODE_ENV=production/,
+    );
+
+    assert.throws(
+      () =>
+        verifyIntegrationDatabaseTarget({
+          nodeEnv: "development",
+          databaseUrl: "postgresql://u:p@db.prod.example:5432/satark_ai",
+          actualDatabaseName: "satark_ai",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: null,
+          expectedNeonBranchId: undefined,
+        }),
+      /production-like host/,
+    );
+
+    assert.throws(
+      () =>
+        verifyIntegrationDatabaseTarget({
+          nodeEnv: "development",
+          databaseUrl: "postgresql://u:p@ep-dev.neon.tech:5432/neondb?sslmode=verify-full",
+          actualDatabaseName: "neondb",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: "br-dev-123",
+          expectedNeonBranchId: "br-dev-123",
+        }),
+      /database mismatch/i,
+    );
+
+    assert.throws(
+      () =>
+        verifyIntegrationDatabaseTarget({
+          nodeEnv: "development",
+          databaseUrl: "postgresql://u:p@ep-dev.neon.tech:5432/satark_ai?sslmode=verify-full",
+          actualDatabaseName: "satark_ai",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: "br-prod-999",
+          expectedNeonBranchId: undefined,
+        }),
+      /EXPECTED_NEON_BRANCH_ID must be set/,
+    );
+
+    assert.throws(
+      () =>
+        verifyIntegrationDatabaseTarget({
+          nodeEnv: "development",
+          databaseUrl: "postgresql://u:p@ep-dev.neon.tech:5432/satark_ai?sslmode=verify-full",
+          actualDatabaseName: "satark_ai",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: "br-prod-999",
+          expectedNeonBranchId: "br-dev-123",
+        }),
+      /branch identity mismatch/i,
+    );
+
+    assert.doesNotThrow(() =>
+      verifyIntegrationDatabaseTarget({
+        nodeEnv: "development",
+        databaseUrl: "postgresql://u:p@ep-dev.neon.tech:5432/satark_ai?sslmode=verify-full",
+        actualDatabaseName: "satark_ai",
+        expectedDatabaseName: "satark_ai",
+        actualNeonBranchId: "br-dev-123",
+        expectedNeonBranchId: "br-dev-123",
+      }),
+    );
+
+    assert.doesNotThrow(() =>
+      verifyIntegrationDatabaseTarget({
+        nodeEnv: "development",
+        databaseUrl: "postgresql://u:p@localhost:5432/satark_ai",
+        actualDatabaseName: "satark_ai",
+        expectedDatabaseName: "satark_ai",
+        actualNeonBranchId: null,
+        expectedNeonBranchId: undefined,
+      }),
+    );
   });
 });

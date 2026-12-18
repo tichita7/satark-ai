@@ -1,0 +1,152 @@
+[
+  {
+    "id": "eval-en-digital-arrest",
+    "language": "en",
+    "mode": "text",
+    "input": "CBI Cyber Cell notice: Your mobile number and bank account are flagged in money laundering. Do not disconnect WhatsApp video call until verification completes.",
+    "expectedCategories": ["digital-arrest"],
+    "expectedSourceCodes": ["pib_mha_i4c"],
+    "expectedExternalRefs": ["PIB-2082761", "PIB-2068698"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hi-digital-arrest",
+    "language": "hi",
+    "mode": "text",
+    "input": "सीबीआई और पुलिस अधिकारी बोल रहा हूँ। आपके नाम पर कस्टम्स में अवैध पार्सल पकड़ा गया है। आप डिजिटल अरेस्ट में हैं, वीडियो कॉल बंद मत करना।",
+    "expectedCategories": ["digital-arrest"],
+    "expectedSourceCodes": ["pib_mha_i4c"],
+    "expectedExternalRefs": ["PIB-2082761", "PIB-2068698"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hinglish-digital-arrest",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Sir TRAI se bol rahe hain aapka number band hone wala hai aur NCB me arrest warrant nikla hai. Skype video call par police officer se baat karo.",
+    "expectedCategories": ["digital-arrest"],
+    "expectedSourceCodes": ["pib_mha_i4c"],
+    "expectedExternalRefs": ["PIB-2082761", "PIB-2068698"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-en-upi-refund",
+    "language": "en",
+    "mode": "text",
+    "input": "Buyer on classifieds site sent a collect request asking you to scan QR code and enter UPI PIN 4821 to receive Rs 15000 advance payment.",
+    "expectedCategories": ["upi"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-UPI-ALERT", "DOT-SS-JUMP-DEPOSIT"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hinglish-upi-jump",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Bhai galti se 2000 rupaye send ho gaye hain, refund lene ke liye UPI app khol kar PIN daalo ya jump deposit approve karo.",
+    "expectedCategories": ["upi"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-UPI-ALERT", "DOT-SS-JUMP-DEPOSIT"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hi-banking-otp",
+    "language": "hi",
+    "mode": "text",
+    "input": "आपका बिजली बिल बकाया है और आज रात कनेक्शन काट दिया जाएगा। तुरंत केवाईसी और ओटीपी 994411 साझा करें वरना खाता बंद होगा।",
+    "expectedCategories": ["banking"],
+    "expectedSourceCodes": ["rbi"],
+    "expectedExternalRefs": ["RBI-BEAWARE-HI", "RBI-BEAWARE-EN"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-en-url-kyc",
+    "language": "en",
+    "mode": "url",
+    "input": "https://secure-hdfc-kyc-update.xyz/verify-pan?customer=99887766",
+    "expectedCategories": ["banking"],
+    "expectedSourceCodes": ["rbi"],
+    "expectedExternalRefs": ["RBI-BEAWARE-EN", "RBI-PR-53325"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hi-jobs",
+    "language": "hi",
+    "mode": "text",
+    "input": "घर बैठे पार्ट टाइम नौकरी! रोज़ 3000 रुपये कमाएं, बस टेलीग्राम पर टास्क पूरा करें और छोटा डिपॉजिट जमा करें।",
+    "expectedCategories": ["jobs"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-FAKE-JOBS"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hinglish-jobs",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Ghar baithe part time naukri aur roj kamai ka offer aaya hai, VIP investment group join karne ke liye task complete karke deposit karo.",
+    "expectedCategories": ["jobs"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-FAKE-JOBS"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-en-impersonation",
+    "language": "en",
+    "mode": "text",
+    "input": "Unpaid traffic challan alert: Pay immediately on parivahan-challan-pay.apk or face license suspension and Chakshu complaint.",
+    "expectedCategories": ["impersonation"],
+    "expectedSourceCodes": ["dot_sanchar_saathi", "pib_mha_i4c"],
+    "expectedExternalRefs": ["DOT-SS-FAKE-CHALLAN", "PIB-2319087"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hi-courier",
+    "language": "hi",
+    "mode": "text",
+    "input": "आपका पार्सल कस्टम्स में रुका हुआ है। डिलीवरी के लिए तुरंत कस्टम्स शुल्क जमा करें और पता अपडेट करें।",
+    "expectedCategories": ["courier"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-PARCEL-SCAM"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-hinglish-courier",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Courier delivery fail ho gayi hai aur FedEx parcel ruka hua hai, customs fee pay karke address update karo.",
+    "expectedCategories": ["courier"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-PARCEL-SCAM"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "eval-benign-otp-info",
+    "language": "en",
+    "mode": "text",
+    "input": "Your train ticket PNR has been confirmed for coach B2 seat 42 departing tomorrow morning from New Delhi.",
+    "expectedCategories": [],
+    "expectedSourceCodes": [],
+    "expectedExternalRefs": [],
+    "expectInsufficientEvidence": true
+  },
+  {
+    "id": "eval-benign-hinglish",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Dukaan se doodh aur sabzi le aana shaam ko ghar aate waqt.",
+    "expectedCategories": [],
+    "expectedSourceCodes": [],
+    "expectedExternalRefs": [],
+    "expectInsufficientEvidence": true
+  },
+  {
+    "id": "eval-benign-url",
+    "language": "en",
+    "mode": "url",
+    "input": "https://example.org/weather/delhi-forecast",
+    "expectedCategories": [],
+    "expectedSourceCodes": [],
+    "expectedExternalRefs": [],
+    "expectInsufficientEvidence": true
+  }
+]

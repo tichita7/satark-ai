@@ -6,7 +6,10 @@ import dotenv from "dotenv";
 import { parseEnv, type AppConfig } from "../src/config/env";
 import { runMigrations } from "../src/db/migrator";
 import { createDatabaseClient, type DatabaseClient } from "../src/db/pool";
+import { verifyDatabaseWriteTarget } from "../src/db/safetyGuard";
 import { formatVectorLiteral } from "../src/db/vector";
+import { runCuratedIngestion } from "../src/ingestion/ingestService";
+import { PostgresHybridKnowledgeRetriever } from "../src/retrieval/hybridRetriever";
 import { PostgresAdvisoryRepository } from "../src/repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "../src/repositories/analysisMetadataRepository";
 import { createSilentLogger } from "./helpers";
@@ -26,6 +29,7 @@ describe(
   () => {
     let config: AppConfig;
     let db: DatabaseClient;
+    let targetVerified = false;
     const runTag = `it_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
     const testSourceCode = `__test_src_${runTag}`;
     const testRequestId = `__test_req_${runTag}`;
@@ -33,28 +37,43 @@ describe(
 
     before(async () => {
       config = parseEnv(process.env);
-      assert.notEqual(
-        config.nodeEnv,
-        "production",
-        "Refusing to execute database integration tests with NODE_ENV=production",
-      );
+      const effectiveNodeEnv = process.env.NODE_ENV ?? config.nodeEnv;
+      if (effectiveNodeEnv === "production") {
+        throw new Error("Refusing to run database integration tests when NODE_ENV=production.");
+      }
       db = createDatabaseClient(config, createSilentLogger());
 
-      // Guard against accidentally running integration writes against a non-satark_ai database
-      const info = await db.query<{ db: string }>("SELECT current_database() AS db");
-      assert.equal(info.rows[0]?.db, "satark_ai");
+      await verifyDatabaseWriteTarget(db, {
+        nodeEnv: effectiveNodeEnv,
+        databaseUrl: config.databaseUrl,
+        expectedDatabaseName: process.env.EXPECTED_TEST_DATABASE,
+        expectedNeonBranchId: process.env.EXPECTED_NEON_BRANCH_ID,
+      });
+      targetVerified = true;
+
+      // Remove synthetic test rows left behind only if a prior test process was killed mid-run
+      await db.query(
+        "DELETE FROM advisory_documents WHERE source_id IN (SELECT id FROM advisory_sources WHERE code LIKE '__test_%')",
+      );
+      await db.query("DELETE FROM advisory_sources WHERE code LIKE '__test_%'");
+      await db.query("DELETE FROM analysis_metadata WHERE request_id LIKE '__test_%'");
     });
 
     after(async () => {
       if (!db) return;
       try {
-        await db.query("DELETE FROM analysis_metadata WHERE request_id = $1", [testRequestId]);
-        if (createdSourceId) {
-          // Cascades to advisory_chunks via advisory_documents
-          await db.query("DELETE FROM advisory_documents WHERE source_id = $1", [createdSourceId]);
-          await db.query("DELETE FROM advisory_sources WHERE id = $1", [createdSourceId]);
+        if (targetVerified) {
+          await db.query("DELETE FROM analysis_metadata WHERE request_id = $1", [testRequestId]);
+          if (createdSourceId) {
+            // Cascades to advisory_chunks via advisory_documents
+            await db.query("DELETE FROM advisory_documents WHERE source_id = $1", [createdSourceId]);
+            await db.query("DELETE FROM advisory_sources WHERE id = $1", [createdSourceId]);
+          }
+          await db.query("DELETE FROM advisory_sources WHERE code LIKE $1 OR code LIKE $2", [
+            `${testSourceCode}%`,
+            `__test_tx_${runTag}%`,
+          ]);
         }
-        await db.query("DELETE FROM advisory_sources WHERE code LIKE $1", [`__test_tx_${runTag}%`]);
       } finally {
         await db.close();
       }
@@ -123,9 +142,15 @@ describe(
       ]);
 
       assert.deepEqual(r1.applied, []);
-      assert.deepEqual(r1.skipped, ["001_initial_schema.sql"]);
+      assert.deepEqual(r1.skipped, [
+        "001_initial_schema.sql",
+        "002_advisory_supersession.sql",
+      ]);
       assert.deepEqual(r2.applied, []);
-      assert.deepEqual(r2.skipped, ["001_initial_schema.sql"]);
+      assert.deepEqual(r2.skipped, [
+        "001_initial_schema.sql",
+        "002_advisory_supersession.sql",
+      ]);
     });
 
     it("enforces document and chunk deduplication, vector cosine similarity search, and full-text search", async () => {
@@ -261,6 +286,227 @@ describe(
       assert.equal(stored.rows[0]?.input_mode, "text");
       assert.equal(stored.rows[0]?.risk_level, "high");
       assert.equal(stored.rows[0]?.is_guest, true);
+    });
+
+    it("supports transactional document supersession and active-only hybrid retrieval", async () => {
+      const repo = new PostgresAdvisoryRepository(db);
+      const source = await repo.upsertSource({
+        code: `${testSourceCode}_sup`,
+        name: "Supersession Test Authority",
+        shortName: "SUP-TEST",
+        authorityType: "government",
+        officialUrl: "https://sancharsaathi.gov.in",
+      });
+
+      const sharedUrl = `https://sancharsaathi.gov.in/test/${runTag}/upi`;
+      const dims = config.embeddingDimensions;
+      const vecV1 = Array.from({ length: dims }, (_, i) => (i === 2 ? 1 : 0));
+      const vecV2 = Array.from({ length: dims }, (_, i) => (i === 3 ? 1 : 0));
+      const tokenV1 = `supoldtoken${runTag}`;
+      const tokenV2 = `supnewtoken${runTag}`;
+
+      const v1Id = await db.withTransaction(async (tx) => {
+        const txRepo = new PostgresAdvisoryRepository(tx);
+        const doc = await txRepo.insertDocumentIfNew({
+          sourceId: source.id,
+          title: `UPI Safety v1 ${runTag}`,
+          language: "en",
+          scamCategory: "upi",
+          canonicalUrl: sharedUrl,
+          contentSha256: crypto.createHash("sha256").update(`v1-${runTag}`).digest("hex"),
+          rawSummary: "Version 1 advisory",
+        });
+        assert.ok(doc.id);
+        await txRepo.insertChunkIfNew({
+          documentId: doc.id,
+          chunkIndex: 0,
+          chunkText: `UPI PIN safety version 1 ${tokenV1}`,
+          chunkSha256: crypto.createHash("sha256").update(`v1c-${runTag}`).digest("hex"),
+          embeddingModel: "test-embedding-model",
+          embeddingDimensions: dims,
+          embedding: vecV1,
+        });
+        return doc.id;
+      });
+
+      // Supersede v1 with v2 sharing the exact same (source_id, canonical_url, language)
+      const v2Id = await db.withTransaction(async (tx) => {
+        const txRepo = new PostgresAdvisoryRepository(tx);
+        const v2 = await txRepo.supersedeAndInsertDocument(v1Id, {
+          sourceId: source.id,
+          title: `UPI Safety v2 ${runTag}`,
+          language: "en",
+          scamCategory: "upi",
+          canonicalUrl: sharedUrl,
+          contentSha256: crypto.createHash("sha256").update(`v2-${runTag}`).digest("hex"),
+          rawSummary: "Version 2 updated advisory",
+        });
+        await txRepo.insertChunkIfNew({
+          documentId: v2.id,
+          chunkIndex: 0,
+          chunkText: `UPI PIN fraud collect request alert version 2 ${tokenV2}`,
+          chunkSha256: crypto.createHash("sha256").update(`v2c-${runTag}`).digest("hex"),
+          embeddingModel: "test-embedding@768d",
+          embeddingDimensions: dims,
+          embedding: vecV2,
+        });
+        return v2.id;
+      });
+
+      // Insert an active doc chunk with a mismatched embedding model to prove vector filtering isolates models
+      await db.withTransaction(async (tx) => {
+        const txRepo = new PostgresAdvisoryRepository(tx);
+        const legacyDoc = await txRepo.insertDocumentIfNew({
+          sourceId: source.id,
+          externalRef: `LEGACY-${runTag}`,
+          title: `Legacy Model Doc ${runTag}`,
+          language: "en",
+          scamCategory: "upi",
+          canonicalUrl: `${sharedUrl}-legacy`,
+          contentSha256: crypto.createHash("sha256").update(`legacy-${runTag}`).digest("hex"),
+          rawSummary: "Legacy embedding space doc",
+        });
+        assert.ok(legacyDoc.id);
+        await txRepo.insertChunkIfNew({
+          documentId: legacyDoc.id,
+          chunkIndex: 0,
+          chunkText: `Legacy mismatched vector space chunk`,
+          chunkSha256: crypto.createHash("sha256").update(`legacyc-${runTag}`).digest("hex"),
+          embeddingModel: "legacy-other-model@768d",
+          embeddingDimensions: dims,
+          embedding: vecV2,
+        });
+      });
+
+      try {
+        const oldDocRow = await db.query<{ status: string; superseded_by: string | null }>(
+          "SELECT status, superseded_by FROM advisory_documents WHERE id = $1",
+          [v1Id],
+        );
+        assert.equal(oldDocRow.rows[0]?.status, "superseded");
+        assert.equal(oldDocRow.rows[0]?.superseded_by, v2Id);
+
+        const syntheticEmbeddingProvider = {
+          modelName: "test-embedding",
+          modelVersion: "test-embedding@768d",
+          dimensions: dims,
+          getMetadata: () => ({
+            provider: "test",
+            modelName: "test-embedding",
+            modelVersion: "test-embedding@768d",
+            dimensions: dims,
+            normalized: true,
+          }),
+          getUsageStats: () => ({
+            requestCount: 0,
+            dailyRequestsRemaining: 900,
+            inputTextCount: 0,
+            estimatedInputTokens: 0,
+            actualReportedTokens: null,
+            actualTokensAvailable: false,
+          }),
+          embedText: async () => vecV2,
+          embedBatch: async () => [vecV2],
+        };
+
+        const retriever = new PostgresHybridKnowledgeRetriever(
+          repo,
+          syntheticEmbeddingProvider,
+          createSilentLogger(),
+        );
+        const searchRes = await retriever.retrieve("Enter UPI PIN to receive refund", {
+          language: "en",
+          scamCategory: "upi",
+          limit: 5,
+        });
+        assert.equal(searchRes.insufficientEvidence, false);
+        assert.ok(searchRes.chunks.some((c) => c.documentId === v2Id));
+        assert.equal(searchRes.chunks.some((c) => c.documentId === v1Id), false);
+        assert.equal(
+          searchRes.chunks.some((c) => c.externalRef === `LEGACY-${runTag}`),
+          false,
+        );
+      } finally {
+        await db.query("DELETE FROM advisory_documents WHERE source_id = $1", [source.id]);
+        await db.query("DELETE FROM advisory_sources WHERE id = $1", [source.id]);
+      }
+    });
+
+    it("serializes concurrent curated ingestion runs cleanly without duplicate failures", async () => {
+      const concurrentUrl = `https://www.rbi.org.in/synthetic-concurrent/${runTag}`;
+      const dims = config.embeddingDimensions;
+      const vec = Array.from({ length: dims }, (_, i) => (i === 4 ? 1 : 0));
+      const syntheticProvider = {
+        modelName: "test-concurrent",
+        modelVersion: "test-concurrent@768d",
+        dimensions: dims,
+        getMetadata: () => ({
+          provider: "test",
+          modelName: "test-concurrent",
+          modelVersion: "test-concurrent@768d",
+          dimensions: dims,
+          normalized: true,
+        }),
+        getUsageStats: () => ({
+          requestCount: 0,
+          dailyRequestsRemaining: 900,
+          inputTextCount: 0,
+          estimatedInputTokens: 0,
+          actualReportedTokens: null,
+          actualTokensAvailable: false,
+        }),
+        embedText: async () => vec,
+        embedBatch: async (texts: readonly string[]) => texts.map(() => vec),
+      };
+
+      const syntheticManifest = [
+        {
+          sourceCode: "rbi" as const,
+          externalRef: `CONC-${runTag}`,
+          title: `Concurrent Test Doc ${runTag}`,
+          language: "en" as const,
+          scamCategory: "banking" as const,
+          canonicalUrl: concurrentUrl,
+          expectedFormat: "html" as const,
+          publishedAtIso: null,
+          summary: "Synthetic concurrent ingestion verification document",
+        },
+      ];
+
+      const mockFetch = async () => ({
+        finalUrl: concurrentUrl,
+        pinnedIp: "198.51.101.25",
+        contentType: "text/html; charset=utf-8",
+        buffer: Buffer.from(
+          `<html><body><p>${`Concurrent ingestion lock verification ${runTag}. Never share OTP or KYC PIN. `.repeat(6)}</p></body></html>`,
+        ),
+      });
+
+      try {
+        const [r1, r2] = await Promise.all([
+          runCuratedIngestion(db, syntheticProvider, createSilentLogger(), {
+            documents: syntheticManifest,
+            fetcher: mockFetch,
+          }),
+          runCuratedIngestion(db, syntheticProvider, createSilentLogger(), {
+            documents: syntheticManifest,
+            fetcher: mockFetch,
+          }),
+        ]);
+
+        assert.equal(r1.failedCount, 0);
+        assert.equal(r2.failedCount, 0);
+        assert.equal(r1.insertedCount + r2.insertedCount, 1);
+        assert.equal(r1.skippedUnchangedCount + r2.skippedUnchangedCount, 1);
+
+        const stored = await db.query<{ count: string }>(
+          "SELECT COUNT(*)::text AS count FROM advisory_documents WHERE canonical_url = $1",
+          [concurrentUrl],
+        );
+        assert.equal(stored.rows[0]?.count, "1");
+      } finally {
+        await db.query("DELETE FROM advisory_documents WHERE canonical_url = $1", [concurrentUrl]);
+      }
     });
   },
 );

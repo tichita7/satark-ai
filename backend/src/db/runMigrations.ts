@@ -4,6 +4,7 @@ import { env } from "../config/env";
 import { createLogger } from "../utils/logger";
 import { runMigrations } from "./migrator";
 import { createDatabaseClient } from "./pool";
+import { verifyDatabaseWriteTarget } from "./safetyGuard";
 
 function resolveMigrationsDir(): string {
   const localDir = path.resolve(__dirname, "migrations");
@@ -18,6 +19,18 @@ async function main(): Promise<void> {
   const db = createDatabaseClient(env, logger);
 
   try {
+    const target = await verifyDatabaseWriteTarget(db, {
+      nodeEnv: env.nodeEnv,
+      databaseUrl: env.databaseUrl,
+      expectedDatabaseName: process.env.EXPECTED_TEST_DATABASE,
+      expectedNeonBranchId: process.env.EXPECTED_NEON_BRANCH_ID,
+      allowProduction: process.argv.includes("--allow-production"),
+    });
+    logger.info("migration_target_verified", {
+      database: target.databaseName,
+      neonBranchVerified: target.neonBranchId !== null,
+    });
+
     const migrationsDir = resolveMigrationsDir();
     const report = await runMigrations(db, migrationsDir, env.embeddingDimensions, logger);
     logger.info("migrations_completed", {

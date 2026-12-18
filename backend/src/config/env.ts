@@ -26,6 +26,12 @@ const databaseUrlSchema = z
     { message: "DATABASE_URL must be a valid postgres:// or postgresql:// connection URL" },
   );
 
+const optionalNonEmptyString = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined));
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -45,6 +51,14 @@ const envSchema = z.object({
   DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5000),
   DB_SSL: booleanFlagSchema,
   EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(4096).default(768),
+  GEMINI_API_KEY: optionalNonEmptyString,
+  GEMINI_EMBEDDING_MODEL: z.string().trim().min(1).default("gemini-embedding-001"),
+  GEMINI_EMBEDDING_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
+  GEMINI_EMBEDDING_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  GEMINI_EMBEDDING_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(30_000).default(700),
+  GEMINI_EMBEDDING_MAX_RPD: z.coerce.number().int().min(1).max(1000).default(900),
+  INGEST_MAX_BYTES: z.coerce.number().int().min(65_536).max(25_000_000).default(10_485_760),
+  INGEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
 });
 
 export interface AppConfig {
@@ -62,6 +76,14 @@ export interface AppConfig {
   dbConnectionTimeoutMs: number;
   dbSsl: boolean;
   embeddingDimensions: number;
+  geminiApiKey: string | undefined;
+  geminiEmbeddingModel: string;
+  geminiEmbeddingTimeoutMs: number;
+  geminiEmbeddingMaxRetries: number;
+  geminiEmbeddingMinIntervalMs: number;
+  geminiEmbeddingMaxRpd: number;
+  ingestMaxBytes: number;
+  ingestTimeoutMs: number;
 }
 
 export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig {
@@ -94,6 +116,14 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig 
     dbConnectionTimeoutMs: parsed.data.DB_CONNECTION_TIMEOUT_MS,
     dbSsl: parsed.data.DB_SSL,
     embeddingDimensions: parsed.data.EMBEDDING_DIMENSIONS,
+    geminiApiKey: parsed.data.GEMINI_API_KEY,
+    geminiEmbeddingModel: parsed.data.GEMINI_EMBEDDING_MODEL,
+    geminiEmbeddingTimeoutMs: parsed.data.GEMINI_EMBEDDING_TIMEOUT_MS,
+    geminiEmbeddingMaxRetries: parsed.data.GEMINI_EMBEDDING_MAX_RETRIES,
+    geminiEmbeddingMinIntervalMs: parsed.data.GEMINI_EMBEDDING_MIN_INTERVAL_MS,
+    geminiEmbeddingMaxRpd: parsed.data.GEMINI_EMBEDDING_MAX_RPD,
+    ingestMaxBytes: parsed.data.INGEST_MAX_BYTES,
+    ingestTimeoutMs: parsed.data.INGEST_TIMEOUT_MS,
   };
 }
 

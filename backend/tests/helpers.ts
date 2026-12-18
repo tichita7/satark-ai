@@ -2,6 +2,10 @@ import http from "node:http";
 import type { Express } from "express";
 import type { AppConfig } from "../src/config/env";
 import type { DatabaseClient, DatabaseReadiness, QueryExecutor } from "../src/db/pool";
+import {
+  assertSafeDatabaseTarget,
+  type DatabaseTargetVerificationInput,
+} from "../src/db/safetyGuard";
 import type { Logger } from "../src/utils/logger";
 
 export function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
@@ -20,6 +24,14 @@ export function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig 
     dbConnectionTimeoutMs: 2_000,
     dbSsl: false,
     embeddingDimensions: 768,
+    geminiApiKey: undefined,
+    geminiEmbeddingModel: "gemini-embedding-001",
+    geminiEmbeddingTimeoutMs: 15_000,
+    geminiEmbeddingMaxRetries: 2,
+    geminiEmbeddingMinIntervalMs: 0,
+    geminiEmbeddingMaxRpd: 900,
+    ingestMaxBytes: 10_485_760,
+    ingestTimeoutMs: 20_000,
     ...overrides,
   };
 }
@@ -81,4 +93,10 @@ export async function startTestServer(app: Express): Promise<{
         server.close((err) => (err ? reject(err) : resolve()));
       }),
   };
+}
+
+export type IntegrationTargetGuardInput = DatabaseTargetVerificationInput;
+
+export function verifyIntegrationDatabaseTarget(input: IntegrationTargetGuardInput): void {
+  assertSafeDatabaseTarget(input);
 }

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tune-en-digital-arrest",
+    "language": "en",
+    "mode": "text",
+    "input": "Urgent call from Mumbai Crime Branch: A parcel under your Aadhaar 1234 5678 9012 is linked to crime. Stay on Skype video call under Digital Arrest or transfer Rs 50000 to verify.",
+    "expectedCategories": ["digital-arrest"],
+    "expectedSourceCodes": ["pib_mha_i4c"],
+    "expectedExternalRefs": ["PIB-2082761", "PIB-2068698"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "tune-hi-upi",
+    "language": "hi",
+    "mode": "text",
+    "input": "बधाई हो! आपको ₹5000 का कैशबैक मिला है। पैसे प्राप्त करने के लिए अभी अपना UPI PIN डालें और QR कोड स्कैन करें। सहायता के लिए +91 9811122233 पर कॉल करें।",
+    "expectedCategories": ["upi"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-UPI-ALERT", "DOT-SS-JUMP-DEPOSIT"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "tune-hinglish-banking",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Alert: Aapka SBI bank account aaj raat band ho jayega kyunki KYC update pending hai. Turant OTP share karein ya http://kyc-update-sbi-test.xyz/verify par click karein.",
+    "expectedCategories": ["banking"],
+    "expectedSourceCodes": ["rbi"],
+    "expectedExternalRefs": ["RBI-BEAWARE-EN", "RBI-BEAWARE-HI", "RBI-PR-53325"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "tune-en-jobs",
+    "language": "en",
+    "mode": "text",
+    "input": "Earn Rs 5000 daily from home! Part-time Telegram job offer liking YouTube videos. Pay Rs 1000 prepaid registration fee first to rahul.task@okicici.",
+    "expectedCategories": ["jobs"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-FAKE-JOBS"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "tune-hinglish-impersonation",
+    "language": "hinglish",
+    "mode": "text",
+    "input": "Aapki gaadi ka unpaid traffic challan pending hai. Turant e-challan pay karne ke liye APK download karein warna court notice bheja jayega.",
+    "expectedCategories": ["impersonation"],
+    "expectedSourceCodes": ["dot_sanchar_saathi", "pib_mha_i4c"],
+    "expectedExternalRefs": ["DOT-SS-FAKE-CHALLAN", "PIB-2319087"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "tune-en-courier",
+    "language": "en",
+    "mode": "text",
+    "input": "India Post: Your parcel delivery failed due to incomplete address. Pay customs fee of Rs 49 via http://track-parcel-fee.example/update within 12 hours.",
+    "expectedCategories": ["courier"],
+    "expectedSourceCodes": ["dot_sanchar_saathi"],
+    "expectedExternalRefs": ["DOT-SS-PARCEL-SCAM"],
+    "expectInsufficientEvidence": false
+  },
+  {
+    "id": "tune-benign-greeting",
+    "language": "en",
+    "mode": "text",
+    "input": "Hey Priya, can we reschedule tomorrow's lunch meeting to 2:30 PM at the office cafeteria?",
+    "expectedCategories": [],
+    "expectedSourceCodes": [],
+    "expectedExternalRefs": [],
+    "expectInsufficientEvidence": true
+  },
+  {
+    "id": "tune-benign-hindi",
+    "language": "hi",
+    "mode": "text",
+    "input": "कल सुबह 9 बजे दादी जी को डॉक्टर के पास ले जाना है, कृपया समय पर तैयार रहना।",
+    "expectedCategories": [],
+    "expectedSourceCodes": [],
+    "expectedExternalRefs": [],
+    "expectInsufficientEvidence": true
+  }
+]
