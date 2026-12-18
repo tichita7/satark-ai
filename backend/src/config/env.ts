@@ -3,27 +3,108 @@ import { z } from "zod";
 
 dotenv.config();
 
+const booleanFlagSchema = z
+  .enum(["true", "false"])
+  .default("false")
+  .transform((value) => value === "true");
+
+const databaseUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined))
+  .refine(
+    (value) => {
+      if (!value) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "postgres:" || parsed.protocol === "postgresql:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "DATABASE_URL must be a valid postgres:// or postgresql:// connection URL" },
+  );
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  CORS_ORIGIN: z
+  CORS_ORIGIN: z.string().trim().min(1).default("http://localhost:3000"),
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  TRUST_PROXY: booleanFlagSchema,
+  REQUEST_BODY_LIMIT: z
     .string()
     .trim()
-    .min(1)
-    .default("http://localhost:3000"),
+    .regex(/^\d+(b|kb|mb)$/i, "REQUEST_BODY_LIMIT must be a size like 512kb or 1mb")
+    .default("1mb"),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3_600_000).default(60_000),
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(10_000).default(60),
+  DATABASE_URL: databaseUrlSchema,
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+  DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
+  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5000),
+  DB_SSL: booleanFlagSchema,
+  EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(4096).default(768),
 });
 
-const parsed = envSchema.safeParse(process.env);
-
-if (!parsed.success) {
-  console.error("Invalid backend environment configuration:", parsed.error.flatten().fieldErrors);
-  process.exit(1);
+export interface AppConfig {
+  nodeEnv: "development" | "test" | "production";
+  port: number;
+  corsOrigins: string[];
+  logLevel: "debug" | "info" | "warn" | "error";
+  trustProxy: boolean;
+  requestBodyLimit: string;
+  rateLimitWindowMs: number;
+  rateLimitMaxRequests: number;
+  databaseUrl: string | undefined;
+  dbPoolMax: number;
+  dbIdleTimeoutMs: number;
+  dbConnectionTimeoutMs: number;
+  dbSsl: boolean;
+  embeddingDimensions: number;
 }
 
-export const env = {
-  nodeEnv: parsed.data.NODE_ENV,
-  port: parsed.data.PORT,
-  corsOrigins: parsed.data.CORS_ORIGIN.split(",")
+export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig {
+  const parsed = envSchema.safeParse(rawEnv);
+  if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    throw new Error(`Invalid backend environment configuration: ${JSON.stringify(fieldErrors)}`);
+  }
+
+  const corsOrigins = parsed.data.CORS_ORIGIN.split(",")
     .map((origin) => origin.trim())
-    .filter(Boolean),
-};
+    .filter(Boolean);
+
+  if (corsOrigins.length === 0) {
+    throw new Error("CORS_ORIGIN must include at least one allowed origin");
+  }
+
+  return {
+    nodeEnv: parsed.data.NODE_ENV,
+    port: parsed.data.PORT,
+    corsOrigins,
+    logLevel: parsed.data.LOG_LEVEL,
+    trustProxy: parsed.data.TRUST_PROXY,
+    requestBodyLimit: parsed.data.REQUEST_BODY_LIMIT,
+    rateLimitWindowMs: parsed.data.RATE_LIMIT_WINDOW_MS,
+    rateLimitMaxRequests: parsed.data.RATE_LIMIT_MAX_REQUESTS,
+    databaseUrl: parsed.data.DATABASE_URL,
+    dbPoolMax: parsed.data.DB_POOL_MAX,
+    dbIdleTimeoutMs: parsed.data.DB_IDLE_TIMEOUT_MS,
+    dbConnectionTimeoutMs: parsed.data.DB_CONNECTION_TIMEOUT_MS,
+    dbSsl: parsed.data.DB_SSL,
+    embeddingDimensions: parsed.data.EMBEDDING_DIMENSIONS,
+  };
+}
+
+function initEnv(): AppConfig {
+  try {
+    return parseEnv(process.env);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Invalid environment configuration";
+    console.error(JSON.stringify({ level: "error", message }));
+    process.exit(1);
+  }
+}
+
+export const env: AppConfig = initEnv();

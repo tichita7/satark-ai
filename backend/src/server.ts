@@ -1,14 +1,22 @@
 import http from "node:http";
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { createDatabaseClient } from "./db/pool";
+import { createLogger } from "./utils/logger";
 
-const app = createApp();
+const logger = createLogger(env.logLevel);
+const db = createDatabaseClient(env, logger);
+const { app } = createApp({ config: env, logger, db });
+
 const server: http.Server = http.createServer(app);
 
 server.listen(env.port, () => {
-  console.log(
-    `[satark-ai-backend] listening on http://localhost:${env.port} (${env.nodeEnv})`,
-  );
+  logger.info("server_listening", {
+    port: env.port,
+    environment: env.nodeEnv,
+    databaseConfigured: db.isConfigured,
+    embeddingDimensions: env.embeddingDimensions,
+  });
 });
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -20,23 +28,30 @@ function shutdown(signal: NodeJS.Signals): void {
   }
   isShuttingDown = true;
 
-  console.log(`[satark-ai-backend] received ${signal}, shutting down gracefully...`);
+  logger.info("shutdown_started", { signal });
 
   const forceExitTimer = setTimeout(() => {
-    console.error("[satark-ai-backend] graceful shutdown timed out, forcing exit");
+    logger.error("shutdown_timeout_forced_exit", { signal });
     process.exit(1);
   }, SHUTDOWN_TIMEOUT_MS);
 
   forceExitTimer.unref();
 
-  server.close((err) => {
+  server.close(async (err) => {
     clearTimeout(forceExitTimer);
     if (err) {
-      console.error("[satark-ai-backend] error during server close:", err);
+      logger.error("http_server_close_error", { error: err });
       process.exit(1);
     }
-    console.log("[satark-ai-backend] server closed cleanly");
-    process.exit(0);
+
+    try {
+      await db.close();
+      logger.info("shutdown_completed");
+      process.exit(0);
+    } catch (dbErr) {
+      logger.error("db_pool_close_error", { error: dbErr });
+      process.exit(1);
+    }
   });
 }
 

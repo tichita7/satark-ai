@@ -1,14 +1,17 @@
-import { Router, type Request, type Response } from "express";
-import { env } from "../config/env";
+import { Router } from "express";
+import type { AppConfig } from "../config/env";
+import { createHealthController } from "../controllers/health.controller";
+import type { DatabaseClient } from "../db/pool";
 
-export const healthRouter = Router();
+export function createHealthRouter(
+  db: DatabaseClient,
+  config: Pick<AppConfig, "nodeEnv">,
+): Router {
+  const router = Router();
+  const controller = createHealthController(db, config);
 
-healthRouter.get("/health", (_req: Request, res: Response) => {
-  res.status(200).json({
-    status: "ok",
-    service: "satark-ai-backend",
-    environment: env.nodeEnv,
-    timestamp: new Date().toISOString(),
-    uptimeSeconds: Math.floor(process.uptime()),
-  });
-});
+  router.get("/health", controller.getHealth);
+  router.get("/ready", controller.getReady);
+
+  return router;
+}
