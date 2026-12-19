@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ind-url-subdomain-spoof",
+    "url": "https://hdfcbank.co.in.kyc-update.example.org/verify?sid=priv9921",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "misleading_subdomain_hierarchy"],
+    "canarySecrets": ["priv9921"]
+  },
+  {
+    "id": "ind-url-paytm-click",
+    "url": "https://claim-paytm-bonus.click/refund",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "high_abuse_risk_tld"],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-decimal-ip",
+    "url": "http://3232235777/login",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["raw_ip_address_host", "plaintext_http_protocol"],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-tab-javascript",
+    "url": "java\tscript:void(0)",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["dangerous_non_web_scheme"],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-bluedart-link",
+    "url": "https://bluedart-customs-clearance.link/pay-fee",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "courier",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "high_abuse_risk_tld"],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-phonepe-leetspeak",
+    "url": "https://ph0nepe-reward-claim.example.net/claim",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "phishing_lure_in_path_or_query"],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-rbgy-shortener",
+    "url": "https://rb.gy/verifykyc",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["url_shortener_hides_destination", "phishing_lure_in_path_or_query"],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-legit-cms-rbi",
+    "url": "https://cms.rbi.org.in/",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-legit-uidai",
+    "url": "https://uidai.gov.in/en/",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-legit-indiapost",
+    "url": "https://www.indiapost.gov.in/",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-legit-incometax",
+    "url": "https://www.incometax.gov.in/iec/foportal/",
+    "resultLanguage": "hi",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "ind-url-legit-mdn",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Security",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  }
+]

@@ -6,7 +6,7 @@ import { createLogger } from "./utils/logger";
 
 const logger = createLogger(env.logLevel);
 const db = createDatabaseClient(env, logger);
-const { app } = createApp({ config: env, logger, db });
+const { app, shutdownResources } = createApp({ config: env, logger, db });
 
 const server: http.Server = http.createServer(app);
 
@@ -45,11 +45,11 @@ function shutdown(signal: NodeJS.Signals): void {
     }
 
     try {
-      await db.close();
+      await shutdownResources();
       logger.info("shutdown_completed");
       process.exit(0);
     } catch (dbErr) {
-      logger.error("db_pool_close_error", { error: dbErr });
+      logger.error("shutdown_cleanup_error", { error: dbErr });
       process.exit(1);
     }
   });

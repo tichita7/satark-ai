@@ -1,4 +1,5 @@
 import { AppError } from "../middleware/errorHandler";
+import type { SanitizedScamQuery } from "./querySanitizer";
 
 export type RetrievalLanguage = "en" | "hi" | "hinglish";
 
@@ -27,6 +28,7 @@ export interface RetrievalOptions {
   limit: number;
   scamCategory?: string;
   mode?: "text" | "url";
+  preSanitized?: SanitizedScamQuery;
   signal?: AbortSignal;
 }
 

@@ -28,21 +28,21 @@ export type LlmRiskLevel = z.infer<typeof llmRiskLevelSchema>;
 export const structuredAssessmentOutputSchema = z.object({
   riskLevel: llmRiskLevelSchema,
   scamCategory: scamCategorySchema.nullable(),
-  headline: z.string().trim().min(4).max(160),
-  summary: z.string().trim().min(12).max(900),
+  headline: z.string().trim().min(4).max(240),
+  summary: z.string().trim().min(12).max(1200),
   warningSigns: z
     .array(
       z.object({
         icon: warningIconNameSchema,
-        title: z.string().trim().min(3).max(120),
-        description: z.string().trim().min(5).max(320),
+        title: z.string().trim().min(3).max(200),
+        description: z.string().trim().min(5).max(500),
       }),
     )
     .max(5),
   explanations: z
     .array(
       z.object({
-        claim: z.string().trim().min(5).max(400),
+        claim: z.string().trim().min(5).max(600),
         supportingDocumentId: z.string().trim().min(1).max(80),
       }),
     )
@@ -50,15 +50,15 @@ export const structuredAssessmentOutputSchema = z.object({
   immediateActions: z
     .array(
       z.object({
-        title: z.string().trim().min(3).max(100),
-        description: z.string().trim().min(5).max(300),
+        title: z.string().trim().min(3).max(180),
+        description: z.string().trim().min(5).max(500),
       }),
     )
     .min(1)
     .max(5),
-  actionsToAvoid: z.array(z.string().trim().min(4).max(220)).min(1).max(4),
+  actionsToAvoid: z.array(z.string().trim().min(4).max(320)).min(1).max(4),
   citedDocumentIds: z.array(z.string().trim().min(1).max(80)).max(5),
-  uncertaintyNote: z.string().trim().min(8).max(400),
+  uncertaintyNote: z.string().trim().min(8).max(500),
 });
 
 export type StructuredAssessmentOutput = z.infer<typeof structuredAssessmentOutputSchema>;
@@ -75,6 +75,7 @@ export interface SanitizedSignalSummary {
  * bank details, and URLs are intentionally excluded from this type.
  */
 export interface StructuredAssessmentInput {
+  inputMode?: "text" | "screenshot" | "url";
   sanitizedDescriptors: readonly string[];
   detectedSignals: readonly SanitizedSignalSummary[];
   candidateCategory: ScamCategory | null;
@@ -82,6 +83,20 @@ export interface StructuredAssessmentInput {
   retrievedAdvisories: readonly RetrievedAdvisoryChunk[];
   inputLanguage: "en" | "hi" | "hinglish" | "unknown";
   resultLanguage: "en" | "hi";
+  ocrSummary?: {
+    confidence: number;
+    qualityStatus: string;
+    detectedScripts: string;
+  };
+  urlSummary?: {
+    scheme: string;
+    usesHttps: boolean;
+    hasEmbeddedCredentials: boolean;
+    hasIpHost: boolean;
+    hasPunycodeOrHomograph: boolean;
+    isShortener: boolean;
+    publicSuffix: string | null;
+  };
   signal?: AbortSignal;
 }
 

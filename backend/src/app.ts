@@ -8,6 +8,7 @@ import { createCorsMiddleware } from "./middleware/cors";
 import { createErrorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { createRateLimiter, type RateLimiterMiddleware } from "./middleware/rateLimiter";
 import { createRequestContextMiddleware } from "./middleware/requestContext";
+import { TesseractOcrEngine, type OcrEngine } from "./ocr/ocrService";
 import { PostgresAdvisoryRepository } from "./repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "./repositories/analysisMetadataRepository";
 import { PostgresHybridKnowledgeRetriever } from "./retrieval/hybridRetriever";
@@ -26,6 +27,7 @@ export interface AppDependencies {
   rateLimiter?: RateLimiterMiddleware;
   retriever?: KnowledgeRetriever;
   llmProvider?: LlmProvider | null;
+  ocrEngine?: OcrEngine | null;
   orchestrator?: AnalysisOrchestrator;
 }
 
@@ -34,9 +36,11 @@ export function createApp(deps: AppDependencies = {}): {
   db: DatabaseClient;
   logger: Logger;
   config: AppConfig;
+  shutdownResources: () => Promise<void>;
 } {
   const config = deps.config ?? env;
   const logger = deps.logger ?? createLogger(config.logLevel);
+  const ownsDb = deps.db === undefined;
   const db = deps.db ?? createDatabaseClient(config, logger);
   const rateLimiter =
     deps.rateLimiter ??
@@ -78,6 +82,19 @@ export function createApp(deps: AppDependencies = {}): {
           })
         : new NotConfiguredLlmProvider();
 
+  const ownsOcrEngine = deps.ocrEngine === undefined;
+  const ocrEngine: OcrEngine | null =
+    deps.ocrEngine !== undefined
+      ? deps.ocrEngine
+      : new TesseractOcrEngine({
+          maxFileBytes: config.ocrMaxFileBytes,
+          maxInputPixels: config.ocrMaxInputPixels,
+          timeoutMs: config.ocrTimeoutMs,
+          maxWorkers: config.ocrMaxWorkers,
+          minConfidence: config.ocrMinConfidence,
+          logger,
+        });
+
   const metadataRepo = db.isConfigured ? new PostgresAnalysisMetadataRepository(db) : null;
   const orchestrator =
     deps.orchestrator ??
@@ -86,6 +103,7 @@ export function createApp(deps: AppDependencies = {}): {
       overallTimeoutMs: config.analysisTimeoutMs,
       logger,
       persistMetadata: db.isConfigured,
+      ocrEngine,
     });
 
   const app = express();
@@ -106,5 +124,14 @@ export function createApp(deps: AppDependencies = {}): {
   app.use(notFoundHandler);
   app.use(createErrorHandler(config, logger));
 
-  return { app, db, logger, config };
+  const shutdownResources = async (): Promise<void> => {
+    if (ownsOcrEngine) {
+      await ocrEngine?.shutdown();
+    }
+    if (ownsDb) {
+      await db.close();
+    }
+  };
+
+  return { app, db, logger, config, shutdownResources };
 }

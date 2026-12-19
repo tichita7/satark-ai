@@ -11,7 +11,7 @@ import type {
   RetrievalResponse,
   RetrievedAdvisoryChunk,
 } from "./knowledgeRetriever";
-import { sanitizeScamQuery } from "./querySanitizer";
+import { sanitizeScamQuery, verifyZeroPiiInSynthesizedQuery } from "./querySanitizer";
 
 export interface HybridRetrieverConfig {
   rrfK: number;
@@ -145,10 +145,17 @@ export class PostgresHybridKnowledgeRetriever implements KnowledgeRetriever {
   }
 
   async retrieve(query: string, options: RetrievalOptions): Promise<RetrievalResponse> {
-    const sanitized = sanitizeScamQuery({
-      text: query,
-      mode: options.mode ?? "text",
-    });
+    const sanitized = options.preSanitized
+      ? {
+          ...options.preSanitized,
+          sanitizationGuaranteed:
+            options.preSanitized.sanitizationGuaranteed &&
+            verifyZeroPiiInSynthesizedQuery(options.preSanitized.sanitizedQuery),
+        }
+      : sanitizeScamQuery({
+          text: query,
+          mode: options.mode ?? "text",
+        });
 
     if (!sanitized.sanitizationGuaranteed) {
       this.logger?.warn("query_sanitization_failed_closed", {

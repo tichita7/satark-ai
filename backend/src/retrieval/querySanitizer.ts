@@ -237,14 +237,63 @@ const URL_TOKEN_SIGNALS: ReadonlyArray<{ pattern: RegExp; signal: string; descri
   },
 ];
 
+const URL_HEURISTIC_DESCRIPTORS: Record<string, { descriptor: string; fts: string[] }> = {
+  dangerous_non_web_scheme: {
+    descriptor: "suspicious phishing URL banking credential scam",
+    fts: ["phishing", "link", "fraud"],
+  },
+  embedded_url_credentials_at_trick: {
+    descriptor: "deceptive phishing link credential spoofing fraud",
+    fts: ["phishing", "fraud", "link"],
+  },
+  raw_ip_address_host: {
+    descriptor: "unverified raw IP phishing link fraud",
+    fts: ["phishing", "fraud"],
+  },
+  unicode_homograph_or_punycode: {
+    descriptor: "lookalike domain homograph phishing impersonation scam",
+    fts: ["impersonation", "phishing", "fraud"],
+  },
+  brand_impersonation_or_typosquat: {
+    descriptor: "official brand impersonation phishing link scam",
+    fts: ["impersonation", "phishing", "fraud"],
+  },
+  misleading_subdomain_hierarchy: {
+    descriptor: "misleading subdomain impersonation phishing link",
+    fts: ["impersonation", "phishing", "link"],
+  },
+  android_apk_download_url: {
+    descriptor: "malicious Android APK banking fraud",
+    fts: ["apk", "malware", "fraud"],
+  },
+  url_shortener_hides_destination: {
+    descriptor: "shortened phishing link",
+    fts: ["phishing", "link"],
+  },
+  high_abuse_risk_tld: {
+    descriptor: "unverified suspicious domain phishing warning",
+    fts: ["phishing", "link"],
+  },
+  phishing_lure_in_path_or_query: {
+    descriptor: "phishing verification refund lure link",
+    fts: ["phishing", "kyc", "upi", "refund"],
+  },
+  percent_encoding_or_backslash_obfuscation: {
+    descriptor: "obfuscated phishing link evasion fraud",
+    fts: ["phishing", "fraud"],
+  },
+};
+
 const ALLOWED_CANONICAL_DESCRIPTORS = new Set<string>([
   ...PATTERN_RULES.map((rule) => rule.canonicalDescriptor),
   ...URL_TOKEN_SIGNALS.map((rule) => rule.descriptor),
+  ...Object.values(URL_HEURISTIC_DESCRIPTORS).map((entry) => entry.descriptor),
 ]);
 
 const ALLOWED_FTS_TOKENS = new Set<string>([
   ...PATTERN_RULES.flatMap((rule) => rule.ftsTerms),
   ...URL_TOKEN_SIGNALS.flatMap((rule) => rule.fts),
+  ...Object.values(URL_HEURISTIC_DESCRIPTORS).flatMap((entry) => entry.fts),
 ]);
 
 // Hard PII detection patterns applied BEFORE and AFTER synthesis to enforce fail-closed guarantees
@@ -420,6 +469,85 @@ export function sanitizeScamQuery(input: {
     ftsKeywords,
     matchedCategories,
     detectedSignals: localSignals.signals,
+    embeddingAllowed: true,
+    sanitizationGuaranteed: true,
+  };
+}
+
+/**
+ * Synthesizes a zero-PII advisory lookup query strictly from local URL heuristic codes
+ * and inferred category hints without ever forwarding raw URLs, domains, or query strings.
+ */
+export function synthesizeQueryFromUrlSignals(input: {
+  signalCodes: readonly string[];
+  categoryHint: QueryScamCategoryHint | null;
+  hasInvisibleOrControlChars?: boolean;
+}): SanitizedScamQuery {
+  if (input.hasInvisibleOrControlChars) {
+    return {
+      sanitizedQuery: "",
+      ftsKeywords: [],
+      matchedCategories: [],
+      detectedSignals: ["disallowed_control_characters"],
+      embeddingAllowed: false,
+      sanitizationGuaranteed: false,
+      blockReason: "URL contained disallowed control or invisible characters; failed closed.",
+    };
+  }
+
+  const descriptorParts: string[] = [];
+  const ftsTerms = new Set<string>();
+
+  if (input.categoryHint) {
+    const categoryRule = PATTERN_RULES.find((r) => r.category === input.categoryHint);
+    if (categoryRule) {
+      descriptorParts.push(categoryRule.canonicalDescriptor);
+      for (const t of categoryRule.ftsTerms) ftsTerms.add(t);
+    }
+  }
+
+  for (const code of input.signalCodes) {
+    const entry = URL_HEURISTIC_DESCRIPTORS[code];
+    if (entry) {
+      descriptorParts.push(entry.descriptor);
+      for (const t of entry.fts) ftsTerms.add(t);
+    }
+  }
+
+  const uniqueDescriptors = [...new Set(descriptorParts)].filter((d) =>
+    ALLOWED_CANONICAL_DESCRIPTORS.has(d),
+  );
+  const allowedFts = [...ftsTerms].filter((t) => ALLOWED_FTS_TOKENS.has(t));
+
+  if (uniqueDescriptors.length === 0) {
+    return {
+      sanitizedQuery: "",
+      ftsKeywords: allowedFts,
+      matchedCategories: input.categoryHint ? [input.categoryHint] : [],
+      detectedSignals: [...input.signalCodes],
+      embeddingAllowed: false,
+      sanitizationGuaranteed: true,
+    };
+  }
+
+  const synthesized = uniqueDescriptors.join(" | ");
+  if (!verifyZeroPiiInSynthesizedQuery(synthesized)) {
+    return {
+      sanitizedQuery: "",
+      ftsKeywords: [],
+      matchedCategories: [],
+      detectedSignals: [...input.signalCodes, "post_sanitization_guard_triggered"],
+      embeddingAllowed: false,
+      sanitizationGuaranteed: false,
+      blockReason: "Post-sanitization verification failed on URL signal descriptors.",
+    };
+  }
+
+  return {
+    sanitizedQuery: synthesized,
+    ftsKeywords: allowedFts,
+    matchedCategories: input.categoryHint ? [input.categoryHint] : [],
+    detectedSignals: [...input.signalCodes],
     embeddingAllowed: true,
     sanitizationGuaranteed: true,
   };

@@ -38,3 +38,14 @@ export const analyzeTextRequestSchema = z.object({
 });
 
 export type AnalyzeTextRequestInput = z.infer<typeof analyzeTextRequestSchema>;
+
+export const analyzeUrlRequestSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .min(4, "Please provide a valid URL or domain to inspect.")
+    .max(2048, "Submitted URL must not exceed 2,048 characters."),
+  resultLanguage: supportedLanguageSchema.default("en"),
+});
+
+export type AnalyzeUrlRequestInput = z.infer<typeof analyzeUrlRequestSchema>;
