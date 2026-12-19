@@ -1,15 +1,24 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
-import { AppError } from "../middleware/errorHandler";
 import type {
   LlmProvider,
   StructuredAssessmentOutput,
 } from "../ai/llmProvider";
+import { AppError } from "../middleware/errorHandler";
+import type { OcrExtractionResult, OcrSummaryMetadata } from "../ocr/ocrService";
 import type {
   KnowledgeRetriever,
   RetrievalResponse,
   RetrievedAdvisoryChunk,
 } from "../retrieval/knowledgeRetriever";
-import { sanitizeScamQuery, type SanitizedScamQuery } from "../retrieval/querySanitizer";
+import {
+  sanitizeScamQuery,
+  synthesizeQueryFromUrlSignals,
+  type SanitizedScamQuery,
+} from "../retrieval/querySanitizer";
+import {
+  analyzeUrlHeuristics,
+  type UrlSummaryMetadata,
+} from "../url/urlSecurityAnalyzer";
 import type { Logger } from "../utils/logger";
 import {
   buildDeterministicAssessment,
@@ -21,6 +30,8 @@ import {
   type LocalSignalDetectionResult,
 } from "./scamSignalDetector";
 
+export type AnalysisInputMode = "text" | "screenshot" | "url";
+
 export interface ScamAnalysisWorkflowDeps {
   retriever: KnowledgeRetriever;
   llmProvider: LlmProvider | null;
@@ -30,7 +41,22 @@ export interface ScamAnalysisWorkflowDeps {
 
 const ScamAnalysisState = Annotation.Root({
   requestId: Annotation<string>,
-  rawText: Annotation<string>,
+  inputMode: Annotation<AnalysisInputMode>({
+    reducer: (_prev, next) => next,
+    default: () => "text",
+  }),
+  rawText: Annotation<string>({
+    reducer: (_prev, next) => next,
+    default: () => "",
+  }),
+  rawUrl: Annotation<string>({
+    reducer: (_prev, next) => next,
+    default: () => "",
+  }),
+  ocrResult: Annotation<OcrExtractionResult | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
   resultLanguage: Annotation<"en" | "hi">,
   maxSteps: Annotation<number>,
   stepsExecuted: Annotation<number>({
@@ -44,6 +70,22 @@ const ScamAnalysisState = Annotation.Root({
   signalsResult: Annotation<LocalSignalDetectionResult | null>({
     reducer: (_prev, next) => next,
     default: () => null,
+  }),
+  ocrMetadata: Annotation<OcrSummaryMetadata | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
+  urlMetadata: Annotation<UrlSummaryMetadata | null>({
+    reducer: (_prev, next) => next,
+    default: () => null,
+  }),
+  isOcrUnreadable: Annotation<boolean>({
+    reducer: (_prev, next) => next,
+    default: () => false,
+  }),
+  isMalformedUrl: Annotation<boolean>({
+    reducer: (_prev, next) => next,
+    default: () => false,
   }),
   retrieval: Annotation<RetrievalResponse | null>({
     reducer: (_prev, next) => next,
@@ -81,6 +123,10 @@ function hasConfiguredLlm(provider: LlmProvider | null): boolean {
   return Boolean(provider && provider.providerName !== "unconfigured" && provider.modelName !== "unconfigured");
 }
 
+function buildUrlLanguageFromText(urlResultLanguage: "en" | "hi"): "en" | "hi" {
+  return urlResultLanguage;
+}
+
 export function createScamAnalysisWorkflow(
   deps: ScamAnalysisWorkflowDeps,
   options?: { abortSignal?: AbortSignal; startedAtMs?: number },
@@ -90,6 +136,114 @@ export function createScamAnalysisWorkflow(
   const startedAtMs = options?.startedAtMs ?? Date.now();
 
   const preprocessNode = async (state: WorkflowState) => {
+    if (state.inputMode === "url") {
+      const urlAnalysis = analyzeUrlHeuristics(state.rawUrl);
+      const hasInvisibleOrControl = /[\u200B-\u200D\uFEFF\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(
+        state.rawUrl,
+      );
+
+      const sanitized = synthesizeQueryFromUrlSignals({
+        signalCodes: urlAnalysis.signals.map((s) => s.code),
+        categoryHint: urlAnalysis.primaryCategory,
+        hasInvisibleOrControlChars: hasInvisibleOrControl,
+      });
+
+      const isMalformedUrl =
+        !urlAnalysis.validSyntax && urlAnalysis.signals.length === 0;
+
+      const signalsResult: LocalSignalDetectionResult = {
+        inputLanguage: buildUrlLanguageFromText(state.resultLanguage),
+        sanitizedSnippet: urlAnalysis.sanitizedSnippet,
+        signals: urlAnalysis.signals,
+        signalSummaries: urlAnalysis.signalSummaries,
+        primaryCategory: urlAnalysis.primaryCategory,
+        minimumRiskFloor: urlAnalysis.minimumRiskFloor,
+        requiresKnowledgeLookup: urlAnalysis.requiresKnowledgeLookup,
+      };
+
+      return {
+        stepsExecuted: 1,
+        sanitized,
+        signalsResult,
+        urlMetadata: urlAnalysis.urlSummary,
+        isMalformedUrl,
+      };
+    }
+
+    if (state.inputMode === "screenshot") {
+      const ocr = state.ocrResult;
+      if (!ocr || ocr.summary.qualityStatus === "empty_or_unreadable" || ocr.extractedText.length < 10) {
+        const emptySignals = detectLocalScamSignals("");
+        emptySignals.sanitizedSnippet =
+          state.resultLanguage === "hi"
+            ? "[स्क्रीनशॉट: पठनीय पाठ नहीं मिला]"
+            : "[Screenshot: no readable text extracted]";
+        emptySignals.minimumRiskFloor = "insufficient";
+
+        return {
+          stepsExecuted: 1,
+          sanitized: {
+            sanitizedQuery: "",
+            ftsKeywords: [],
+            matchedCategories: [],
+            detectedSignals: ["ocr_unreadable_image"],
+            embeddingAllowed: false,
+            sanitizationGuaranteed: true,
+          } satisfies SanitizedScamQuery,
+          signalsResult: emptySignals,
+          ocrMetadata: ocr?.summary ?? null,
+          isOcrUnreadable: true,
+        };
+      }
+
+      const sanitized = sanitizeScamQuery({
+        text: ocr.extractedText,
+        mode: "text",
+      });
+      const signalsResult = detectLocalScamSignals(ocr.extractedText);
+
+      const fraudSignalCount = signalsResult.signals.length;
+      if (ocr.summary.qualityStatus === "low_confidence") {
+        signalsResult.signals.push({
+          id: "ocr-low-confidence-notice",
+          code: "ocr_low_confidence_notice",
+          severity: "medium",
+          icon: "error",
+          category: null,
+          title: {
+            en: "Screenshot text had low OCR clarity",
+            hi: "स्क्रीनशॉट का पाठ कम स्पष्टता (Low OCR) के साथ पढ़ा गया",
+          },
+          description: {
+            en: `Image text confidence was ${ocr.summary.confidence}%. Re-verify details carefully or paste the original text.`,
+            hi: `चित्र पाठ की स्पष्टता ${ocr.summary.confidence}% थी। कृपया मूल संदेश दोबारा जांचें।`,
+          },
+          descriptor: "Low-confidence OCR extraction from blurry or noisy screenshot.",
+        });
+        signalsResult.signalSummaries.push({
+          code: "ocr_low_confidence_notice",
+          severity: "medium",
+          category: null,
+          descriptor: "Low-confidence OCR extraction from blurry or noisy screenshot.",
+        });
+        if (signalsResult.minimumRiskFloor === "none") {
+          signalsResult.minimumRiskFloor = "insufficient";
+        }
+      }
+
+      const insufficientLowConfidence =
+        ocr.summary.qualityStatus === "low_confidence" && fraudSignalCount === 0;
+
+      return {
+        stepsExecuted: 1,
+        sanitized,
+        signalsResult,
+        ocrMetadata: ocr.summary,
+        isOcrUnreadable: insufficientLowConfidence,
+      };
+    }
+
+    // Standard text mode
     const sanitized = sanitizeScamQuery({
       text: state.rawText,
       mode: "text",
@@ -105,7 +259,15 @@ export function createScamAnalysisWorkflow(
 
   const retrieveNarrowNode = async (state: WorkflowState) => {
     const signals = state.signalsResult!;
-    const retrieval = await deps.retriever.retrieve(state.rawText, {
+    const sanitized = state.sanitized!;
+    const retrievalText =
+      state.inputMode === "url"
+        ? sanitized.sanitizedQuery || sanitized.ftsKeywords.join(" ")
+        : state.inputMode === "screenshot"
+          ? state.ocrResult?.extractedText ?? state.rawText
+          : state.rawText;
+
+    const retrieval = await deps.retriever.retrieve(retrievalText, {
       language:
         signals.inputLanguage === "hi"
           ? "hi"
@@ -114,7 +276,8 @@ export function createScamAnalysisWorkflow(
             : state.resultLanguage,
       limit: 4,
       scamCategory: signals.primaryCategory ?? undefined,
-      mode: "text",
+      mode: state.inputMode === "url" ? "url" : "text",
+      preSanitized: state.inputMode === "url" ? sanitized : undefined,
       signal: abortSignal,
     });
 
@@ -126,7 +289,15 @@ export function createScamAnalysisWorkflow(
 
   const retrieveBroadNode = async (state: WorkflowState) => {
     const signals = state.signalsResult!;
-    const retrieval = await deps.retriever.retrieve(state.rawText, {
+    const sanitized = state.sanitized!;
+    const retrievalText =
+      state.inputMode === "url"
+        ? sanitized.sanitizedQuery || sanitized.ftsKeywords.join(" ")
+        : state.inputMode === "screenshot"
+          ? state.ocrResult?.extractedText ?? state.rawText
+          : state.rawText;
+
+    const retrieval = await deps.retriever.retrieve(retrievalText, {
       language:
         signals.inputLanguage === "hi"
           ? "hi"
@@ -134,7 +305,8 @@ export function createScamAnalysisWorkflow(
             ? "hinglish"
             : state.resultLanguage,
       limit: 4,
-      mode: "text",
+      mode: state.inputMode === "url" ? "url" : "text",
+      preSanitized: state.inputMode === "url" ? sanitized : undefined,
       signal: abortSignal,
     });
 
@@ -156,6 +328,7 @@ export function createScamAnalysisWorkflow(
         : signals.signalSummaries.map((s) => s.descriptor);
 
       const output = await deps.llmProvider!.generateStructuredAssessment({
+        inputMode: state.inputMode,
         sanitizedDescriptors,
         detectedSignals: signals.signalSummaries,
         candidateCategory: signals.primaryCategory,
@@ -163,6 +336,28 @@ export function createScamAnalysisWorkflow(
         retrievedAdvisories: retrievedChunks,
         inputLanguage: signals.inputLanguage,
         resultLanguage: state.resultLanguage,
+        ...(state.ocrMetadata
+          ? {
+              ocrSummary: {
+                confidence: state.ocrMetadata.confidence,
+                qualityStatus: state.ocrMetadata.qualityStatus,
+                detectedScripts: state.ocrMetadata.detectedScripts,
+              },
+            }
+          : {}),
+        ...(state.urlMetadata
+          ? {
+              urlSummary: {
+                scheme: state.urlMetadata.scheme,
+                usesHttps: state.urlMetadata.usesHttps,
+                hasEmbeddedCredentials: state.urlMetadata.hasEmbeddedCredentials,
+                hasIpHost: state.urlMetadata.hasIpHost,
+                hasPunycodeOrHomograph: state.urlMetadata.hasPunycodeOrHomograph,
+                isShortener: state.urlMetadata.isShortener,
+                publicSuffix: state.urlMetadata.publicSuffix,
+              },
+            }
+          : {}),
         signal: abortSignal,
       });
 
@@ -180,6 +375,7 @@ export function createScamAnalysisWorkflow(
       const reason = err instanceof Error ? err.message : "llm_provider_error";
       deps.logger?.warn("agentic_llm_fallback_triggered", {
         requestId: state.requestId,
+        inputMode: state.inputMode,
         reason,
       });
       return {
@@ -196,6 +392,8 @@ export function createScamAnalysisWorkflow(
       signalsResult: state.signalsResult!,
       retrievedChunks: state.retrieval?.chunks ?? [],
       resultLanguage: state.resultLanguage,
+      inputMode: state.inputMode,
+      ocrSummary: state.ocrMetadata ?? undefined,
     });
     return {
       stepsExecuted: 1,
@@ -210,6 +408,8 @@ export function createScamAnalysisWorkflow(
       signalsResult: state.signalsResult!,
       retrievedChunks: [],
       resultLanguage: state.resultLanguage,
+      inputMode: state.inputMode,
+      ocrSummary: state.ocrMetadata ?? undefined,
     });
     return {
       stepsExecuted: 1,
@@ -219,12 +419,46 @@ export function createScamAnalysisWorkflow(
     };
   };
 
+  const unreadableOcrNode = async (state: WorkflowState) => {
+    const assessment = buildDeterministicAssessment({
+      signalsResult: state.signalsResult!,
+      retrievedChunks: [],
+      resultLanguage: state.resultLanguage,
+      inputMode: "screenshot",
+      unreadableOcr: true,
+      ocrSummary: state.ocrMetadata ?? undefined,
+    });
+    return {
+      stepsExecuted: 1,
+      assessment,
+      llmUsed: false,
+      analysisMode: "insufficient_ocr_text" as const,
+    };
+  };
+
+  const malformedUrlNode = async (state: WorkflowState) => {
+    const assessment = buildDeterministicAssessment({
+      signalsResult: state.signalsResult!,
+      retrievedChunks: [],
+      resultLanguage: state.resultLanguage,
+      inputMode: "url",
+      malformedUrl: true,
+    });
+    return {
+      stepsExecuted: 1,
+      assessment,
+      llmUsed: false,
+      analysisMode: "malformed_url" as const,
+    };
+  };
+
   const failClosedNode = async (state: WorkflowState) => {
     const signals = state.signalsResult ?? detectLocalScamSignals("");
     const assessment = buildDeterministicAssessment({
       signalsResult: signals,
       retrievedChunks: [],
       resultLanguage: state.resultLanguage,
+      inputMode: state.inputMode,
       blockedByPrivacy: true,
     });
     return {
@@ -247,10 +481,13 @@ export function createScamAnalysisWorkflow(
         signalsResult,
         retrievedChunks: chunks,
         resultLanguage: state.resultLanguage,
+        inputMode: state.inputMode,
+        ocrSummary: state.ocrMetadata ?? undefined,
       });
 
     const finalResponse = finalizeGroundedResponse({
       requestId: state.requestId,
+      inputMode: state.inputMode,
       resultLanguage: state.resultLanguage,
       signalsResult,
       retrievedChunks: chunks,
@@ -266,6 +503,8 @@ export function createScamAnalysisWorkflow(
       latencyMs,
       llmUsed: state.llmUsed,
       modelName: state.llmUsed && deps.llmProvider ? deps.llmProvider.modelName : null,
+      ocrMetadata: state.ocrMetadata ?? undefined,
+      urlMetadata: state.urlMetadata ?? undefined,
     });
 
     return {
@@ -278,10 +517,16 @@ export function createScamAnalysisWorkflow(
     if (!state.sanitized?.sanitizationGuaranteed) {
       return "failClosed";
     }
+    if (state.isOcrUnreadable) {
+      return "unreadableOcr";
+    }
+    if (state.isMalformedUrl) {
+      return "malformedUrl";
+    }
     if (!state.signalsResult?.requiresKnowledgeLookup) {
       return "benignOrInsufficient";
     }
-    if (!state.sanitized.embeddingAllowed) {
+    if (!state.sanitized.embeddingAllowed && state.sanitized.ftsKeywords.length === 0) {
       return hasConfiguredLlm(deps.llmProvider) && !abortSignal?.aborted
         ? "llmAssess"
         : "deterministicFallback";
@@ -327,11 +572,15 @@ export function createScamAnalysisWorkflow(
     .addNode("llmAssess", llmAssessNode)
     .addNode("deterministicFallback", deterministicFallbackNode)
     .addNode("benignOrInsufficient", benignOrInsufficientNode)
+    .addNode("unreadableOcr", unreadableOcrNode)
+    .addNode("malformedUrl", malformedUrlNode)
     .addNode("failClosed", failClosedNode)
     .addNode("finalize", finalizeNode)
     .addEdge(START, "preprocess")
     .addConditionalEdges("preprocess", routeAfterPreprocess, [
       "failClosed",
+      "unreadableOcr",
+      "malformedUrl",
       "benignOrInsufficient",
       "retrieveNarrow",
       "llmAssess",
@@ -349,6 +598,8 @@ export function createScamAnalysisWorkflow(
     .addConditionalEdges("llmAssess", routeAfterLlm, ["finalize", "deterministicFallback"])
     .addEdge("deterministicFallback", "finalize")
     .addEdge("benignOrInsufficient", "finalize")
+    .addEdge("unreadableOcr", "finalize")
+    .addEdge("malformedUrl", "finalize")
     .addEdge("failClosed", "finalize")
     .addEdge("finalize", END);
 
@@ -362,7 +613,10 @@ export async function invokeScamAnalysisWorkflow(
   deps: ScamAnalysisWorkflowDeps,
   input: {
     requestId: string;
-    rawText: string;
+    inputMode?: AnalysisInputMode;
+    rawText?: string;
+    rawUrl?: string;
+    ocrResult?: OcrExtractionResult;
     resultLanguage: "en" | "hi";
     signal?: AbortSignal;
   },
@@ -376,7 +630,10 @@ export async function invokeScamAnalysisWorkflow(
   const finalState = await graph.invoke(
     {
       requestId: input.requestId,
-      rawText: input.rawText,
+      inputMode: input.inputMode ?? "text",
+      rawText: input.rawText ?? "",
+      rawUrl: input.rawUrl ?? "",
+      ocrResult: input.ocrResult ?? null,
       resultLanguage: input.resultLanguage,
       maxSteps,
     },

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "ocr-en-digital-arrest",
+    "language": "en",
+    "lines": [
+      "Mumbai CBI Narcotics Officer",
+      "You are under Digital Arrest.",
+      "Stay on Skype video call immediately."
+    ],
+    "referenceText": "Mumbai CBI Narcotics Officer You are under Digital Arrest. Stay on Skype video call immediately.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "digital-arrest",
+    "variant": "clean_png"
+  },
+  {
+    "id": "ocr-hi-upi-pin",
+    "language": "hi",
+    "lines": [
+      "अपना UPI PIN दर्ज करें",
+      "और QR कोड स्कैन करें",
+      "ताकि रिफंड प्राप्त हो सके"
+    ],
+    "referenceText": "अपना UPI PIN दर्ज करें और QR कोड स्कैन करें ताकि रिफंड प्राप्त हो सके",
+    "resultLanguage": "hi",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "variant": "clean_png"
+  },
+  {
+    "id": "ocr-mixed-banking-kyc",
+    "language": "mixed",
+    "lines": [
+      "SBI Alert: आपका बैंक खाता आज बंद होगा।",
+      "Turant KYC update aur OTP 882211 share karein."
+    ],
+    "referenceText": "SBI Alert: आपका बैंक खाता आज बंद होगा। Turant KYC update aur OTP 882211 share karein.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "variant": "jpeg"
+  },
+  {
+    "id": "ocr-en-exif-rotated-courier",
+    "language": "en",
+    "lines": [
+      "India Post parcel held at customs.",
+      "Pay customs fee to update delivery address."
+    ],
+    "referenceText": "India Post parcel held at customs. Pay customs fee to update delivery address.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "courier",
+    "variant": "exif_rotated"
+  },
+  {
+    "id": "ocr-en-blurry-jobs",
+    "language": "en",
+    "lines": [
+      "Work from home Telegram task offer!",
+      "Earn Rs 5000 daily. Pay registration fee."
+    ],
+    "referenceText": "Work from home Telegram task offer! Earn Rs 5000 daily. Pay registration fee.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "jobs",
+    "variant": "blurry"
+  },
+  {
+    "id": "ocr-en-benign-meeting",
+    "language": "en",
+    "lines": [
+      "Team meeting shifted to 4:00 PM today",
+      "in Conference Room B."
+    ],
+    "referenceText": "Team meeting shifted to 4:00 PM today in Conference Room B.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "variant": "webp"
+  },
+  {
+    "id": "ocr-blank-image",
+    "language": "en",
+    "lines": [],
+    "referenceText": "",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "insufficient",
+    "expectedCategory": null,
+    "variant": "blank"
+  }
+]

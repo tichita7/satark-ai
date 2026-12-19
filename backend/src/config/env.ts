@@ -72,6 +72,11 @@ const envSchema = z.object({
   GROQ_MAX_CONCURRENT: z.coerce.number().int().min(1).max(20).default(3),
   GROQ_MAX_RPD: z.coerce.number().int().min(1).max(10_000).default(95),
   ANALYSIS_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60_000).default(25_000),
+  OCR_MAX_FILE_BYTES: z.coerce.number().int().min(65_536).max(20_971_520).default(10_485_760),
+  OCR_MAX_INPUT_PIXELS: z.coerce.number().int().min(100_000).max(100_000_000).default(25_000_000),
+  OCR_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60_000).default(15_000),
+  OCR_MAX_WORKERS: z.coerce.number().int().min(1).max(4).default(2),
+  OCR_MIN_CONFIDENCE: z.coerce.number().min(0).max(100).default(35),
 });
 
 export interface AppConfig {
@@ -105,6 +110,11 @@ export interface AppConfig {
   groqMaxConcurrent: number;
   groqMaxRpd: number;
   analysisTimeoutMs: number;
+  ocrMaxFileBytes: number;
+  ocrMaxInputPixels: number;
+  ocrTimeoutMs: number;
+  ocrMaxWorkers: number;
+  ocrMinConfidence: number;
 }
 
 export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig {
@@ -153,6 +163,11 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig 
     groqMaxConcurrent: parsed.data.GROQ_MAX_CONCURRENT,
     groqMaxRpd: parsed.data.GROQ_MAX_RPD,
     analysisTimeoutMs: parsed.data.ANALYSIS_TIMEOUT_MS,
+    ocrMaxFileBytes: parsed.data.OCR_MAX_FILE_BYTES,
+    ocrMaxInputPixels: parsed.data.OCR_MAX_INPUT_PIXELS,
+    ocrTimeoutMs: parsed.data.OCR_TIMEOUT_MS,
+    ocrMaxWorkers: parsed.data.OCR_MAX_WORKERS,
+    ocrMinConfidence: parsed.data.OCR_MIN_CONFIDENCE,
   };
 }
 

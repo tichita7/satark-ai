@@ -27,10 +27,14 @@ Satark AI is an India-first, multilingual, evidence-backed digital scam analysis
   - Bounded stateful `LangGraph.js` workflow (`preprocess` -> conditional `early_exit` / `fail_closed_privacy` / `retrieve_narrow` -> conditional 1-hop `retrieve_broad` -> `llm_assess` or `deterministic_fallback` -> `finalize_grounding`), capped at `maxSteps = 8` (`recursionLimit = 12`).
   - Deterministic EN/HI/Hinglish scam signal detector across all six categories (`digital-arrest`, `upi`, `banking`, `jobs`, `impersonation`, `courier`) enforcing risk floors, verified advisory citations (`advisory_documents` IDs only), allowlisted Indian cyber-reporting resources (`1930`, `cybercrime.gov.in`, `sancharsaathi.gov.in`, `cms.rbi.org.in`), and prohibition of safety guarantees.
   - `POST /api/analyze/text` guest-accessible endpoint with Zod request validation (`15–4000` chars), bounded concurrency semaphore (`503 ANALYSIS_BUSY` + `Retry-After`), overall request timeout (`504`), client-abort cancellation (`499`), and privacy-first `analysis_metadata` persistence.
+- **Multimodal Screenshot OCR & Local URL Security Engine (`Phase 4`):**
+  - Local offline screenshot OCR (`TesseractOcrEngine` using pinned `eng` + `hin` models via `@tesseract.js-data/eng` and `@tesseract.js-data/hin`, `sharp` EXIF orientation normalization + grayscale/contrast preprocessing, streaming `busboy` multipart parsing, PNG/JPEG/WebP magic-byte verification, decompression-bomb pixel caps, bounded worker pool, and abort/timeout cleanup).
+  - Purely local URL heuristic engine (`urlSecurityAnalyzer` backed by `tldts` PSL parsing) detecting brand impersonation/typosquatting, Unicode homographs/Punycode, raw IP hosts, embedded `@` credentials, shorteners, risky TLDs/`.apk` downloads, misleading subdomains, non-standard ports, dangerous schemes, and obfuscation without ever resolving, visiting, or fetching submitted URLs.
+  - Multimodal LangGraph workflow routing + `POST /api/analyze/image` and `POST /api/analyze/url` API contracts aligned with `POST /api/analyze/text`.
 
 ### Planned for Future Phases (Not Yet Implemented)
-- Connecting the Next.js `/analyze` frontend UI to live backend API endpoints.
-- Screenshot OCR extraction, safe URL reputation checks, and optional user accounts.
+- Connecting the Next.js `/analyze` frontend workspace (`Text`, `Screenshot`, and `URL` modes) to live backend endpoints.
+- Optional authenticated user accounts and server-synced preferences.
 
 ---
 
@@ -48,12 +52,14 @@ Satark AI/
 │   │   ├── controllers/   # HTTP request handlers
 │   │   ├── db/            # Pool, SSL normalization, pgvector helper, safety guard, migrations
 │   │   ├── ingestion/     # Verified manifest, SSRF-safe fetcher, HTML/PDF extractors, chunker
-│   │   ├── middleware/    # CORS, request context, rate limiter, Zod validator, errors
+│   │   ├── middleware/    # CORS, request context, rate limiter, multipart upload, Zod, errors
+│   │   ├── ocr/           # Magic-byte/pixel validation, sharp preprocessing & pinned Tesseract pool
 │   │   ├── repositories/  # Parameterized SQL repositories (vector, FTS, supersession, metadata)
 │   │   ├── retrieval/     # Privacy-first query sanitizer, hybrid RRF retriever, eval runner
 │   │   ├── routes/        # Express API routers
 │   │   ├── schemas/       # Shared Zod validation schemas
-│   │   ├── services/      # Business & readiness services
+│   │   ├── services/      # Orchestrator & readiness services
+│   │   ├── url/           # Zero-network PSL heuristic URL security analyzer
 │   │   └── utils/         # Structured logger & API response envelopes
 │   └── tests/             # Node test runner unit suites, fixtures, & Neon integration suite
 ├── docs/                  # Architecture & design-reference documentation
@@ -67,9 +73,13 @@ Satark AI/
 - [`002_advisory_supersession.sql`](file:///d:/MyProjects/Satark%20AI/backend/src/db/migrations/002_advisory_supersession.sql): Replaces the unconditional unique `(source_id, canonical_url, language)` constraint with an active-only partial unique index (`uq_advisory_documents_active_source_url_lang`) and adds `superseded_by` / `superseded_at` columns for non-destructive advisory revisions.
 - Never modify an already-applied migration file; create a new numbered migration instead.
 
-### Phase 3B & 3C Dependencies Added (`backend`)
+### Phase 3B, 3C & 4 Dependencies Added (`backend`)
 - `@google/genai` — Google Gemini SDK for `gemini-embedding-001` (`768`d MRL output)
 - `@langchain/langgraph` & `@langchain/core` — Bounded stateful agentic analysis graph with conditional routing
+- `tesseract.js`, `@tesseract.js-data/eng`, `@tesseract.js-data/hin` — Version-pinned offline English/Hindi OCR without runtime downloads
+- `sharp` — EXIF orientation normalization, grayscale contrast preprocessing, and pixel-bomb protection
+- `tldts` — Local Public Suffix List (PSL) domain/subdomain parser without DNS lookups
+- `busboy` — Streaming multipart upload parser with strict file/byte caps
 - `@langchain/textsplitters` — `RecursiveCharacterTextSplitter` for Devanagari/English chunking
 - `cheerio` — Server-side HTML cleaning and article text extraction
 - `pdf-parse` — Official advisory PDF text extraction
@@ -176,9 +186,36 @@ npm run agent:eval --workspace=backend -- --fallback-only
     - Citation validity / Claim support / Structured output success: `1.000 / 1.000 / 1.000`
     - Privacy leakage / Safety guarantee violations: `0 / 0`
     - Latency: `867.67 ms` avg (`p95`: `4702 ms`)
-  - **Mocked Groq LLM CI unit evaluation (`42/42` automated backend tests):** Verifies strict `json_schema` request formatting, 429 retry, Zod output validation, fail-closed privacy block, non-silent live eval guard, adaptive RAG broadening, deterministic risk floor enforcement, and held-out dataset metrics offline.
+  - **Mocked Groq LLM CI unit evaluation:** Verifies strict `json_schema` request formatting, 429 retry, Zod output validation, fail-closed privacy block, non-silent live eval guard, adaptive RAG broadening, deterministic risk floor enforcement, offline OCR, and URL heuristics offline.
 
-### 6. Development Servers & Verification Scripts
+### 6. Multimodal URL & Screenshot OCR Evaluation (`Phase 4`)
+
+```bash
+# Synthetic URL regression evaluation (16 cases; refuses silent fallback):
+npm run url:eval --workspace=backend
+
+# Untouched independent URL evaluation (12 unseen cases):
+npm run url:eval --workspace=backend -- --dataset=independent
+
+# Synthetic Screenshot OCR regression evaluation (7 cases):
+npm run ocr:eval --workspace=backend
+
+# Untouched independent Screenshot OCR evaluation (5 unseen cases):
+npm run ocr:eval --workspace=backend -- --dataset=independent
+```
+
+- **New Endpoints:**
+  - `POST /api/analyze/url`: Accepts `{ "url": string (4..2048), "resultLanguage": "en" | "hi" }`; runs static PSL heuristics + RAG + Groq LLM without network fetches and echoes masked snippet + non-PII `urlMetadata`.
+  - `POST /api/analyze/image`: Accepts `multipart/form-data` (`screenshot` field, PNG/JPEG/WebP up to `OCR_MAX_FILE_BYTES`, strict part/field/total-byte/timeout limits); validates magic bytes, rejects animated multi-frame images and decompression bombs (`OCR_MAX_INPUT_PIXELS`), runs local `eng+hin` OCR, routes low-confidence unreadable results conservatively (`insufficient`), and returns non-PII `ocrMetadata`.
+- **Observed Live Evaluation (`live_groq_llm` + Neon RAG):**
+  - **Regression / Calibration Suites** *(some cases informed official-domain path allowlist refinements)*:
+    - **URL (`16` cases):** `11/11` LLM-eligible succeeded (`0` fallbacks) + `5/5` benign early-exit; Precision / Recall / F1: `1.000 / 1.000 / 1.000`, `indicatorRecall: 1.000`, `falsePositives: 0`, `falseNegatives: 0`, `scamCategoryAccuracy: 0.909`, avg latency `3611.19 ms` (`11` Gemini / `14` Groq calls, `24,103` total tokens).
+    - **Screenshot OCR (`7` cases):** `5/5` LLM-eligible succeeded (`0` fallbacks) + `2/2` early-exit; `avgCer: 0.000`, `avgWer: 0.000`, `riskAssessmentAccuracy: 1.000`, `scamCategoryAccuracy: 1.000`, RSS memory `273 MB` (`5` Gemini / `8` Groq calls, `9,804` total tokens).
+  - **Untouched Independent Suites** *(no rule tuning applied to these cases)*:
+    - **URL (`12` unseen cases: `7` malicious, `5` official portals):** `7/7` LLM-eligible succeeded (`0` fallbacks) + `5/5` benign early-exit; Precision / Recall / F1: `1.000 / 1.000 / 1.000`, `indicatorRecall: 1.000`, `scamCategoryAccuracy: 1.000`, `falsePositives: 0`, `falseNegatives: 0`, `privacyViolations: 0`, avg latency `2270.50 ms` (`7` Gemini / `7` Groq calls, `14,980` total tokens).
+    - **Screenshot OCR (`5` unseen EN/HI/mixed/EXIF-rotated/benign renders):** First pass caught `1/4` Hindi Zod string max-length overflow cleanly via our strict non-fallback guard; after relaxing Devanagari length limits in `structuredAssessmentOutputSchema` (`rules` unchanged), `4/4` LLM-eligible succeeded (`0` fallbacks) + `1/1` benign early-exit, `avgCer: 0.000`, `avgWer: 0.000`, `riskAssessmentAccuracy: 1.000`, `scamCategoryAccuracy: 1.000`, RSS memory `265 MB` (`4` Gemini / `4` Groq calls, `8,322` total tokens).
+
+### 7. Development Servers & Verification Scripts
 
 ```bash
 npm run dev:backend     # http://localhost:4000
@@ -199,4 +236,5 @@ npm run build
 - **Gemini Free-Tier Data Terms:** Google AI Studio free-tier terms permit Google to log/review/train on submitted payloads outside EEA/UK/Switzerland. To protect user privacy, `querySanitizer.ts` strips all raw user text, PII, OTPs, VPAs, and URLs locally and forwards only synthesized zero-PII scam-pattern descriptors (failing closed to local FTS if sanitization cannot be guaranteed).
 - **Groq Free-Tier & Zero Data Retention (ZDR):** `GroqLlmProvider` sends only locally derived canonical scam descriptors, structured signal codes/metadata, and retrieved official advisories (never raw user text, `sanitizedSnippet`, OTPs, handles, or URLs). Free-tier `openai/gpt-oss-120b` enforces `100` RPD and `8,000` TPM (with internal reasoning tokens counted toward `max_completion_tokens`). Groq does not train on API inputs by default; enabling free self-serve Zero Data Retention in Groq Console Data Controls further prevents request logging.
 - **Single-Instance Rate Limiting & Concurrency Guard:** `backend/src/middleware/rateLimiter.ts` stores per-IP counters in a bounded in-memory LRU `Map` (`maxTrackedKeys`, default `10_000`) per Node process, and `AnalysisOrchestrator` caps concurrent in-flight analyses via `GROQ_MAX_CONCURRENT`; horizontal scaling across multiple instances will require a shared backing store.
+- **Screenshot OCR & Static URL Limitations:** Synthetic SVG renders achieve near-zero CER/WER in clean conditions, whereas real mobile camera photos (skew, glare, decorative fonts, heavy compression) can degrade OCR accuracy and trigger `low_confidence` or `insufficient_ocr_text`. Static URL heuristics intentionally never visit, resolve DNS, or fetch target pages, so newly registered lookalike domains without suspicious keywords or obfuscation will not trigger false certainty (`Satark AI` never guarantees any URL or screenshot is safe).
 - **Official Source Restrictions:** Automated ingestion strictly respects HTTP `403`/WAF boundaries and reproduction policies (e.g., CERT-In requires written clearance prior to bulk republication and is excluded from automated body ingestion).

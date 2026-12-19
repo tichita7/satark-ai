@@ -4,7 +4,9 @@ import type {
   StructuredAssessmentOutput,
   WarningIconName,
 } from "../ai/llmProvider";
+import type { OcrSummaryMetadata } from "../ocr/ocrService";
 import type { RetrievedAdvisoryChunk } from "../retrieval/knowledgeRetriever";
+import type { UrlSummaryMetadata } from "../url/urlSecurityAnalyzer";
 import {
   selectVerifiedReportingResources,
   type LocalizedText,
@@ -30,6 +32,7 @@ export interface GroundedAdvisoryCitation {
 
 export interface GroundedAnalysisResponse {
   id: string;
+  inputMode: "text" | "screenshot" | "url";
   isDemoFixture: false;
   resultLanguage: "en" | "hi";
   inputLanguage: "en" | "hi" | "hinglish" | "unknown";
@@ -61,8 +64,16 @@ export interface GroundedAnalysisResponse {
   reportingResources: VerifiedReportingResource[];
   uncertaintyNote: string;
   sanitizedSnippet: string;
+  ocrMetadata?: OcrSummaryMetadata;
+  urlMetadata?: UrlSummaryMetadata;
   meta: {
-    analysisMode: "agentic_llm_rag" | "deterministic_rag_fallback" | "early_exit_no_signals" | "fail_closed_privacy_block";
+    analysisMode:
+      | "agentic_llm_rag"
+      | "deterministic_rag_fallback"
+      | "early_exit_no_signals"
+      | "fail_closed_privacy_block"
+      | "insufficient_ocr_text"
+      | "malformed_url";
     retrievalMode: string;
     deterministicRiskFloor: LlmRiskLevel;
     insufficientEvidence: boolean;
@@ -160,10 +171,86 @@ export function buildDeterministicAssessment(params: {
   signalsResult: LocalSignalDetectionResult;
   retrievedChunks: readonly RetrievedAdvisoryChunk[];
   resultLanguage: "en" | "hi";
+  inputMode?: "text" | "screenshot" | "url";
   blockedByPrivacy?: boolean;
+  unreadableOcr?: boolean;
+  malformedUrl?: boolean;
+  ocrSummary?: OcrSummaryMetadata;
 }): StructuredAssessmentOutput {
   const lang = params.resultLanguage;
   const { minimumRiskFloor, primaryCategory, signals } = params.signalsResult;
+
+  if (params.unreadableOcr) {
+    return {
+      riskLevel: "insufficient",
+      scamCategory: null,
+      headline:
+        lang === "hi"
+          ? "स्क्रीनशॉट से पर्याप्त स्पष्ट पाठ नहीं पढ़ा जा सका"
+          : "Could not extract enough readable text from this screenshot",
+      summary:
+        lang === "hi"
+          ? "चित्र धुंधला, बहुत छोटा या बिना पाठ का हो सकता है। स्पष्ट स्क्रीनशॉट दोबारा अपलोड करें या संदेश का पाठ सीधे पेस्ट करें।"
+          : "The uploaded screenshot appears blurry, blank, or low-contrast. Upload a clearer screenshot or paste the message text directly.",
+      warningSigns: [],
+      explanations: [],
+      immediateActions: [
+        {
+          title: lang === "hi" ? "स्पष्ट स्क्रीनशॉट या टेक्स्ट जांचें:" : "Retry with clearer image or text:",
+          description:
+            lang === "hi"
+              ? "संदेश को ज़ूम करके साफ स्क्रीनशॉट अपलोड करें या मुख्य पाठ कॉपी-पेस्ट करें।"
+              : "Upload an uncropped high-contrast screenshot or paste the message text in Text mode.",
+        },
+      ],
+      actionsToAvoid: [
+        lang === "hi"
+          ? "जब तक स्रोत सत्यापित न हो, किसी भी लिंक, QR या OTP अनुरोध पर भरोसा न करें।"
+          : "Never tap links, scan QR codes, or share OTPs/PINs from an unverified screenshot.",
+      ],
+      citedDocumentIds: [],
+      uncertaintyNote:
+        lang === "hi"
+          ? `OCR गुणवत्ता स्थिति: ${params.ocrSummary?.qualityStatus ?? "empty_or_unreadable"}। पठनीय पाठ के बिना सुरक्षा या जोखिम की पुष्टि नहीं की जा सकती।`
+          : `OCR quality status: ${params.ocrSummary?.qualityStatus ?? "empty_or_unreadable"}. No message can be guaranteed safe without readable inspection.`,
+    };
+  }
+
+  if (params.malformedUrl) {
+    return {
+      riskLevel: "insufficient",
+      scamCategory: null,
+      headline:
+        lang === "hi"
+          ? "दिया गया URL स्वरूप अमान्य या अधूरा है"
+          : "Submitted URL format is incomplete or invalid",
+      summary:
+        lang === "hi"
+          ? "सतर्क AI इस लिंक की संरचना की जांच नहीं कर सका और सुरक्षा कारणों से किसी भी बाहरी लिंक को नहीं खोलता।"
+          : "Satark AI could not parse a complete web domain from the submitted string and never visits external links automatically.",
+      warningSigns: [],
+      explanations: [],
+      immediateActions: [
+        {
+          title: lang === "hi" ? "पूरा लिंक जांचें:" : "Check the complete link:",
+          description:
+            lang === "hi"
+              ? "यदि आपने अनजान स्रोत से लिंक प्राप्त किया है, तो उसे खोलने के बजाय सीधे बैंक या आधिकारिक वेबसाइट पर जाएं।"
+              : "Verify directly by typing your bank or government agency's official website instead of copying partial links.",
+        },
+      ],
+      actionsToAvoid: [
+        lang === "hi"
+          ? "अधूरे या अज्ञात लिंक को ब्राउज़र में खोलकर विवरण न भरें।"
+          : "Do not open unfamiliar or truncated links or enter banking details.",
+      ],
+      citedDocumentIds: [],
+      uncertaintyNote:
+        lang === "hi"
+          ? "अधूरे URL के आधार पर कोई सुरक्षा गारंटी नहीं दी जा सकती।"
+          : "No safety assurance can be made from a malformed or unparsed URL.",
+    };
+  }
 
   if (params.blockedByPrivacy) {
     return {
@@ -216,11 +303,15 @@ export function buildDeterministicAssessment(params: {
       summary:
         minimumRiskFloor === "insufficient"
           ? lang === "hi"
-            ? "दिया गया संदेश बहुत छोटा या अधूरा है। बिना पूरे संदर्भ के संभावित जोखिम या प्रामाणिकता की पुष्टि नहीं की जा सकती।"
-            : "The submitted text has too little context to verify intent. Always treat unexpected requests for money, links, or personal details with caution."
-          : lang === "hi"
-            ? "स्थानीय जांच में सामान्य डिजिटल धोखाधड़ी के स्पष्ट संकेत नहीं मिले, लेकिन कोई भी प्रणाली किसी संदेश के सुरक्षित होने की गारंटी नहीं दे सकती।"
-            : "Local pattern checks did not find strong fraud indicators, though automated checks cannot guarantee that any message or sender is safe or authentic.",
+            ? "दिया गया इनपुट बहुत छोटा या अधूरा है। बिना पूरे संदर्भ के संभावित जोखिम या प्रामाणिकता की पुष्टि नहीं की जा सकती।"
+            : "The submitted input has too little context to verify intent. Always treat unexpected requests for money, links, or personal details with caution."
+          : params.inputMode === "url"
+            ? lang === "hi"
+              ? "स्थानीय URL संरचना जांच में सामान्य फ़िशिंग संकेत नहीं मिले, लेकिन सतर्क AI वेबसाइट को खोलकर नहीं देखता और किसी भी लिंक के सुरक्षित होने की गारंटी नहीं देता।"
+              : "Static local URL heuristics did not detect common phishing indicators. Satark AI never visits or scans live websites and cannot guarantee that any URL is safe."
+            : lang === "hi"
+              ? "स्थानीय जांच में सामान्य डिजिटल धोखाधड़ी के स्पष्ट संकेत नहीं मिले, लेकिन कोई भी प्रणाली किसी संदेश के सुरक्षित होने की गारंटी नहीं दे सकती।"
+              : "Local pattern checks did not find strong fraud indicators, though automated checks cannot guarantee that any message or sender is safe or authentic.",
       warningSigns: [],
       explanations: [],
       immediateActions: [
@@ -315,6 +406,7 @@ export function buildDeterministicAssessment(params: {
 
 export function finalizeGroundedResponse(params: {
   requestId: string;
+  inputMode?: "text" | "screenshot" | "url";
   resultLanguage: "en" | "hi";
   signalsResult: LocalSignalDetectionResult;
   retrievedChunks: readonly RetrievedAdvisoryChunk[];
@@ -326,6 +418,8 @@ export function finalizeGroundedResponse(params: {
   latencyMs: number;
   llmUsed: boolean;
   modelName: string | null;
+  ocrMetadata?: OcrSummaryMetadata;
+  urlMetadata?: UrlSummaryMetadata;
 }): GroundedAnalysisResponse {
   const lang = params.resultLanguage;
   const retrievedMap = new Map(params.retrievedChunks.map((c) => [c.documentId, c]));
@@ -381,6 +475,7 @@ export function finalizeGroundedResponse(params: {
 
   return {
     id: params.requestId,
+    inputMode: params.inputMode ?? "text",
     isDemoFixture: false,
     resultLanguage: lang,
     inputLanguage: params.signalsResult.inputLanguage,
@@ -402,6 +497,8 @@ export function finalizeGroundedResponse(params: {
     reportingResources,
     uncertaintyNote: scrubUnsafeClaims(params.assessment.uncertaintyNote, lang),
     sanitizedSnippet: params.signalsResult.sanitizedSnippet,
+    ...(params.ocrMetadata ? { ocrMetadata: params.ocrMetadata } : {}),
+    ...(params.urlMetadata ? { urlMetadata: params.urlMetadata } : {}),
     meta: {
       analysisMode: params.analysisMode,
       retrievalMode: params.retrievalMode,

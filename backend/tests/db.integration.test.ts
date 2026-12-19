@@ -569,5 +569,89 @@ describe(
         await db.query("DELETE FROM analysis_metadata WHERE request_id = $1", [apiReqId]);
       }
     });
+
+    it("executes POST /api/analyze/url and POST /api/analyze/image against real Neon corpus with privacy-first metadata only", async () => {
+      const urlReqId = `${testRequestId}_url`;
+      const imgReqId = `${testRequestId}_img`;
+      const { app, shutdownResources } = createApp({
+        config,
+        logger: createSilentLogger(),
+        db,
+        llmProvider: null,
+      });
+
+      const server = await startTestServer(app);
+      try {
+        const urlRes = await fetch(`${server.baseUrl}/api/analyze/url`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Request-Id": urlReqId,
+          },
+          body: JSON.stringify({
+            url: "https://sbi-rekyc-alert.example.com/verify?otp=884422",
+            resultLanguage: "en",
+          }),
+        });
+        assert.equal(urlRes.status, 200);
+        const urlBody = (await urlRes.json()) as {
+          analysis: {
+            inputMode: string;
+            riskLevel: string;
+            scamCategory: string;
+            advisories: Array<{ documentId: string }>;
+            sanitizedSnippet: string;
+          };
+        };
+        assert.equal(urlBody.analysis.inputMode, "url");
+        assert.equal(urlBody.analysis.riskLevel, "high");
+        assert.ok(urlBody.analysis.advisories.length >= 1);
+        assert.equal(urlBody.analysis.sanitizedSnippet.includes("884422"), false);
+
+        const sharpModule = (await import("sharp")).default;
+        const imgBuffer = await sharpModule(
+          Buffer.from(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="200"><rect width="900" height="200" fill="#fff"/><text x="30" y="90" font-size="30" font-family="sans-serif" fill="#000">Mumbai CBI Digital Arrest Skype video call now</text></svg>`,
+          ),
+        )
+          .png()
+          .toBuffer();
+
+        const form = new FormData();
+        form.append("resultLanguage", "en");
+        form.append("screenshot", new Blob([new Uint8Array(imgBuffer)], { type: "image/png" }), "scam.png");
+
+        const imgRes = await fetch(`${server.baseUrl}/api/analyze/image`, {
+          method: "POST",
+          headers: { "X-Request-Id": imgReqId },
+          body: form,
+        });
+        assert.equal(imgRes.status, 200);
+        const imgBody = (await imgRes.json()) as {
+          analysis: {
+            inputMode: string;
+            riskLevel: string;
+            scamCategory: string;
+            advisories: Array<{ documentId: string }>;
+          };
+        };
+        assert.equal(imgBody.analysis.inputMode, "screenshot");
+        assert.equal(imgBody.analysis.riskLevel, "high");
+        assert.equal(imgBody.analysis.scamCategory, "digital-arrest");
+        assert.ok(imgBody.analysis.advisories.length >= 1);
+
+        const rows = await db.query<{ request_id: string; input_mode: string }>(
+          "SELECT request_id, input_mode FROM analysis_metadata WHERE request_id IN ($1, $2) ORDER BY request_id ASC",
+          [imgReqId, urlReqId],
+        );
+        assert.equal(rows.rows.length, 2);
+        assert.equal(rows.rows[0]?.input_mode, "screenshot");
+        assert.equal(rows.rows[1]?.input_mode, "url");
+      } finally {
+        await server.close();
+        await shutdownResources();
+        await db.query("DELETE FROM analysis_metadata WHERE request_id IN ($1, $2)", [urlReqId, imgReqId]);
+      }
+    });
   },
 );

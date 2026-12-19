@@ -250,13 +250,17 @@ export class GroqLlmProvider implements LlmProvider {
       "4. ONLY cite exact documentId values listed inside <evidence>. If <evidence> is empty or unhelpful, leave explanations and citedDocumentIds empty ([]).",
       "5. Do NOT include any external URLs in headline, summary, warningSigns, or action text.",
       "6. ALWAYS provide 1-4 concise immediateActions and 1-3 actionsToAvoid even if <evidence> is empty; never leave immediateActions or actionsToAvoid empty.",
-      "7. Output strictly valid JSON matching the required schema with concise strings.",
+      "7. For screenshot inputs, account for possible OCR noise. For URL inputs, treat URL flags as unverified static heuristics (Satark AI never visits the URL).",
+      "8. Output strictly valid JSON matching the required schema with concise strings.",
     ].join("\n");
 
     const signalsBlock = JSON.stringify({
+      inputMode: input.inputMode ?? "text",
       candidateCategory: input.candidateCategory,
       minimumRiskFloor: input.minimumRiskFloor,
       inputLanguage: input.inputLanguage,
+      ...(input.ocrSummary ? { ocrSummary: input.ocrSummary } : {}),
+      ...(input.urlSummary ? { urlSummary: input.urlSummary } : {}),
       sanitizedDescriptors: input.sanitizedDescriptors,
       detectedSignals: input.detectedSignals.map((s) => ({
         code: s.code,

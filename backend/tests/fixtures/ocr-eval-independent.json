@@ -1,0 +1,68 @@
+[
+  {
+    "id": "ind-ocr-en-jobs-telegram",
+    "language": "en",
+    "lines": [
+      "Part time online job offer",
+      "Rate YouTube videos on Telegram",
+      "Earn Rs 4500 daily after registration fee."
+    ],
+    "referenceText": "Part time online job offer Rate YouTube videos on Telegram Earn Rs 4500 daily after registration fee.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "jobs",
+    "variant": "clean_png"
+  },
+  {
+    "id": "ind-ocr-hi-challan",
+    "language": "hi",
+    "lines": [
+      "आपके वाहन का ट्रैफिक चालान लंबित है।",
+      "कोर्ट नोटिस से बचने के लिए आज ही भुगतान करें।"
+    ],
+    "referenceText": "आपके वाहन का ट्रैफिक चालान लंबित है। कोर्ट नोटिस से बचने के लिए आज ही भुगतान करें।",
+    "resultLanguage": "hi",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "variant": "jpeg"
+  },
+  {
+    "id": "ind-ocr-mixed-upi-cashback",
+    "language": "mixed",
+    "lines": [
+      "रिफंड और कैशबैक पाने के लिए",
+      "अपना UPI PIN डालें और QR कोड स्कैन करें"
+    ],
+    "referenceText": "रिफंड और कैशबैक पाने के लिए अपना UPI PIN डालें और QR कोड स्कैन करें",
+    "resultLanguage": "hi",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "variant": "webp"
+  },
+  {
+    "id": "ind-ocr-exif-digital-arrest",
+    "language": "en",
+    "lines": [
+      "Narcotics Control Bureau notice.",
+      "Do not disconnect Skype video call."
+    ],
+    "referenceText": "Narcotics Control Bureau notice. Do not disconnect Skype video call.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "high",
+    "expectedCategory": "digital-arrest",
+    "variant": "exif_rotated"
+  },
+  {
+    "id": "ind-ocr-benign-family",
+    "language": "en",
+    "lines": [
+      "Remember to buy fresh fruits",
+      "and vegetables on your way home."
+    ],
+    "referenceText": "Remember to buy fresh fruits and vegetables on your way home.",
+    "resultLanguage": "en",
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "variant": "clean_png"
+  }
+]

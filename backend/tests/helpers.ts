@@ -40,6 +40,11 @@ export function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig 
     groqMaxConcurrent: 3,
     groqMaxRpd: 95,
     analysisTimeoutMs: 25_000,
+    ocrMaxFileBytes: 10_485_760,
+    ocrMaxInputPixels: 25_000_000,
+    ocrTimeoutMs: 15_000,
+    ocrMaxWorkers: 2,
+    ocrMinConfidence: 35,
     ...overrides,
   };
 }

@@ -7,14 +7,18 @@ import { createHealthRouter } from "./health.routes";
 
 export function createApiRouter(
   db: DatabaseClient,
-  config: Pick<AppConfig, "nodeEnv">,
+  config: Pick<AppConfig, "nodeEnv"> & { ocrMaxFileBytes?: number },
   orchestrator?: AnalysisOrchestrator,
 ): Router {
   const apiRouter = Router();
 
   apiRouter.use(createHealthRouter(db, config));
   if (orchestrator) {
-    apiRouter.use(createAnalyzeRouter(orchestrator));
+    apiRouter.use(
+      createAnalyzeRouter(orchestrator, {
+        ocrMaxFileBytes: config.ocrMaxFileBytes,
+      }),
+    );
   }
 
   return apiRouter;

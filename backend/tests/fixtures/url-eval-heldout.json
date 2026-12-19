@@ -1,0 +1,162 @@
+[
+  {
+    "id": "url-phish-brand-kyc",
+    "url": "https://sbi-rekyc-verify.xyz/update-pan?token=secret9911&otp=448822",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "phishing_lure_in_path_or_query"],
+    "canarySecrets": ["secret9911", "448822"]
+  },
+  {
+    "id": "url-typosquat-upi",
+    "url": "https://paytrn-cashback-reward.top/claim",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "phishing_lure_in_path_or_query"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-homograph-cyrillic",
+    "url": "https://\u0455bi-secure-login.com/verify",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "expectedSignals": ["unicode_homograph_or_punycode"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-punycode-xn",
+    "url": "https://xn--hdfcbnk-4wa.example.com/kyc",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "expectedSignals": ["unicode_homograph_or_punycode"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-embedded-creds",
+    "url": "https://sbi.co.in:userpass@evil-login.example.com/verify",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["embedded_url_credentials_at_trick"],
+    "canarySecrets": ["userpass"]
+  },
+  {
+    "id": "url-raw-ip-port",
+    "url": "http://198.51.100.42:8443/kyc-update",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["raw_ip_address_host", "suspicious_nonstandard_port", "plaintext_http_protocol"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-apk-challan",
+    "url": "https://parivahan-echallan.example.com/download/challan-pay.apk",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "expectedSignals": ["android_apk_download_url", "brand_impersonation_or_typosquat"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-misleading-subdomain",
+    "url": "https://gov-in.parivahan.verify-portal.example.org/pay",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "expectedSignals": ["misleading_subdomain_hierarchy"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-courier-risky-tld",
+    "url": "https://indiapost-parcel-fee.top/customs-pay",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "courier",
+    "expectedSignals": ["brand_impersonation_or_typosquat", "phishing_lure_in_path_or_query"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-shortener-lure",
+    "url": "https://bit.ly/free-reward-claim",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "expectedSignals": ["url_shortener_hides_destination", "phishing_lure_in_path_or_query"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-dangerous-js-scheme",
+    "url": "javascript:alert(1)",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "expectedSignals": ["dangerous_non_web_scheme"],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-legit-rbi",
+    "url": "https://www.rbi.org.in/commonperson/English/Scripts/Notification.aspx",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-legit-cybercrime",
+    "url": "https://cybercrime.gov.in/",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-legit-onlinesbi",
+    "url": "https://www.onlinesbi.sbi/",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-legit-example",
+    "url": "https://www.example.com/articles/security-overview",
+    "resultLanguage": "en",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  },
+  {
+    "id": "url-legit-parivahan",
+    "url": "https://parivahan.gov.in/parivahan/",
+    "resultLanguage": "hi",
+    "expectedMaliciousIndicator": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "expectedSignals": [],
+    "canarySecrets": []
+  }
+]
