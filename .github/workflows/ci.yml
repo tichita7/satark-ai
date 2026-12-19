@@ -13,13 +13,20 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: "npm"
+
+      - name: Install Noto fonts for multilingual OCR tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-core fontconfig
+          fc-cache -f
+          fc-match "Noto Sans Devanagari"
 
       - name: Install dependencies
         run: npm ci

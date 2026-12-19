@@ -81,12 +81,12 @@ function escapeXml(value: string): string {
 export async function renderSyntheticScreenshot(
   testCase: OcrEvalCase,
 ): Promise<{ buffer: Buffer; mimeType: "image/png" | "image/jpeg" | "image/webp" }> {
-  const width = 960;
-  const height = Math.max(200, 90 + testCase.lines.length * 64);
+  const width = 1120;
+  const height = Math.max(220, 100 + testCase.lines.length * 68);
   const textEls = testCase.lines
     .map(
       (line, idx) =>
-        `<text x="36" y="${78 + idx * 58}" font-size="30" font-family="Nirmala UI, Mangal, Noto Sans Devanagari, sans-serif" fill="#111111">${escapeXml(line)}</text>`,
+        `<text x="40" y="${86 + idx * 66}" font-size="34" font-family="Noto Sans Devanagari, Nirmala UI, Mangal, sans-serif" fill="#111111">${escapeXml(line)}</text>`,
     )
     .join("");
 

@@ -628,8 +628,8 @@ describe("Phase 4 Multimodal (Screenshot OCR + Local URL Security + Extended Lan
         );
         req.on("error", reject);
         req.write("------satarkboundary\r\n");
-        // Intentionally stall before closing stream so uploadTimeoutMs fires
-        setTimeout(() => req.destroy(), 500);
+        // Intentionally stall before closing stream so uploadTimeoutMs fires reliably
+        setTimeout(() => req.destroy(), 800);
       });
       assert.equal(slowStatus, 408);
     } finally {
