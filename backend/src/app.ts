@@ -1,11 +1,22 @@
 import express, { type Express } from "express";
+import { GeminiEmbeddingProvider } from "./ai/geminiEmbeddingProvider";
+import { GroqLlmProvider } from "./ai/groqLlmProvider";
+import { NotConfiguredLlmProvider, type LlmProvider } from "./ai/llmProvider";
 import { env, type AppConfig } from "./config/env";
 import { createDatabaseClient, type DatabaseClient } from "./db/pool";
 import { createCorsMiddleware } from "./middleware/cors";
 import { createErrorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { createRateLimiter, type RateLimiterMiddleware } from "./middleware/rateLimiter";
 import { createRequestContextMiddleware } from "./middleware/requestContext";
+import { PostgresAdvisoryRepository } from "./repositories/advisoryRepository";
+import { PostgresAnalysisMetadataRepository } from "./repositories/analysisMetadataRepository";
+import { PostgresHybridKnowledgeRetriever } from "./retrieval/hybridRetriever";
+import type { KnowledgeRetriever } from "./retrieval/knowledgeRetriever";
 import { createApiRouter } from "./routes";
+import {
+  DefaultAnalysisOrchestrator,
+  type AnalysisOrchestrator,
+} from "./services/analysisOrchestrator";
 import { createLogger, type Logger } from "./utils/logger";
 
 export interface AppDependencies {
@@ -13,6 +24,9 @@ export interface AppDependencies {
   logger?: Logger;
   db?: DatabaseClient;
   rateLimiter?: RateLimiterMiddleware;
+  retriever?: KnowledgeRetriever;
+  llmProvider?: LlmProvider | null;
+  orchestrator?: AnalysisOrchestrator;
 }
 
 export function createApp(deps: AppDependencies = {}): {
@@ -32,6 +46,48 @@ export function createApp(deps: AppDependencies = {}): {
       skipPaths: ["/api/health"],
     });
 
+  const embeddingProvider = config.geminiApiKey
+    ? new GeminiEmbeddingProvider({
+        apiKey: config.geminiApiKey,
+        modelName: config.geminiEmbeddingModel,
+        dimensions: config.embeddingDimensions,
+        timeoutMs: config.geminiEmbeddingTimeoutMs,
+        maxRetries: config.geminiEmbeddingMaxRetries,
+        minIntervalMs: config.geminiEmbeddingMinIntervalMs,
+        maxRequestsPerDay: config.geminiEmbeddingMaxRpd,
+        logger,
+      })
+    : null;
+
+  const advisoryRepo = new PostgresAdvisoryRepository(db);
+  const retriever =
+    deps.retriever ?? new PostgresHybridKnowledgeRetriever(advisoryRepo, embeddingProvider, logger);
+
+  const llmProvider: LlmProvider =
+    deps.llmProvider !== undefined
+      ? (deps.llmProvider ?? new NotConfiguredLlmProvider())
+      : config.groqApiKey
+        ? new GroqLlmProvider({
+            apiKey: config.groqApiKey,
+            model: config.groqModel,
+            baseUrl: config.groqBaseUrl,
+            timeoutMs: config.groqTimeoutMs,
+            maxRetries: config.groqMaxRetries,
+            maxRequestsPerDay: config.groqMaxRpd,
+            logger,
+          })
+        : new NotConfiguredLlmProvider();
+
+  const metadataRepo = db.isConfigured ? new PostgresAnalysisMetadataRepository(db) : null;
+  const orchestrator =
+    deps.orchestrator ??
+    new DefaultAnalysisOrchestrator(retriever, llmProvider, metadataRepo, {
+      maxConcurrent: config.groqMaxConcurrent,
+      overallTimeoutMs: config.analysisTimeoutMs,
+      logger,
+      persistMetadata: db.isConfigured,
+    });
+
   const app = express();
 
   app.disable("x-powered-by");
@@ -45,7 +101,7 @@ export function createApp(deps: AppDependencies = {}): {
   app.use(express.json({ limit: config.requestBodyLimit }));
   app.use(express.urlencoded({ extended: false, limit: config.requestBodyLimit }));
 
-  app.use("/api", createApiRouter(db, config));
+  app.use("/api", createApiRouter(db, config, orchestrator));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(config, logger));

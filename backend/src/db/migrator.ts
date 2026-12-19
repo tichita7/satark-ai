@@ -26,7 +26,9 @@ export function prepareMigrationSql(rawSql: string, embeddingDimensions: number)
   ) {
     throw new Error(`Invalid embedding dimensions for migration: ${embeddingDimensions}`);
   }
-  return rawSql.replace(/vector\(768\)/g, `vector(${embeddingDimensions})`);
+  return rawSql
+    .replace(/\r\n/g, "\n")
+    .replace(/vector\(768\)/g, `vector(${embeddingDimensions})`);
 }
 
 export function loadMigrationsFromDir(

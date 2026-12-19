@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import dotenv from "dotenv";
+import { createApp } from "../src/app";
 import { parseEnv, type AppConfig } from "../src/config/env";
 import { runMigrations } from "../src/db/migrator";
 import { createDatabaseClient, type DatabaseClient } from "../src/db/pool";
@@ -12,7 +13,7 @@ import { runCuratedIngestion } from "../src/ingestion/ingestService";
 import { PostgresHybridKnowledgeRetriever } from "../src/retrieval/hybridRetriever";
 import { PostgresAdvisoryRepository } from "../src/repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "../src/repositories/analysisMetadataRepository";
-import { createSilentLogger } from "./helpers";
+import { createSilentLogger, startTestServer } from "./helpers";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
@@ -506,6 +507,66 @@ describe(
         assert.equal(stored.rows[0]?.count, "1");
       } finally {
         await db.query("DELETE FROM advisory_documents WHERE canonical_url = $1", [concurrentUrl]);
+      }
+    });
+
+    it("executes POST /api/analyze/text end-to-end against real Neon corpus and stores privacy-first metadata only", async () => {
+      const apiReqId = `${testRequestId}_api`;
+      const { app } = createApp({
+        config,
+        logger: createSilentLogger(),
+        db,
+        llmProvider: null,
+      });
+
+      const server = await startTestServer(app);
+      try {
+        const res = await fetch(`${server.baseUrl}/api/analyze/text`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Request-Id": apiReqId,
+          },
+          body: JSON.stringify({
+            textContent:
+              "Mumbai CBI officer calling +91 9876543210: You are under Digital Arrest! Stay on Skype video call and verify Aadhaar 1234 5678 9012.",
+            resultLanguage: "en",
+          }),
+        });
+        assert.equal(res.status, 200);
+        const body = (await res.json()) as {
+          status: string;
+          requestId: string;
+          analysis: {
+            riskLevel: string;
+            scamCategory: string;
+            advisories: Array<{ url: string; documentId: string }>;
+            sanitizedSnippet: string;
+          };
+        };
+        assert.equal(body.status, "ok");
+        assert.equal(body.requestId, apiReqId);
+        assert.equal(body.analysis.riskLevel, "high");
+        assert.equal(body.analysis.scamCategory, "digital-arrest");
+        assert.ok(body.analysis.advisories.length >= 1);
+        assert.equal(body.analysis.sanitizedSnippet.includes("9876543210"), false);
+
+        const metaRow = await db.query<{
+          request_id: string;
+          risk_level: string;
+          scam_category: string;
+          advisory_match_count: number;
+        }>(
+          "SELECT request_id, risk_level, scam_category, advisory_match_count FROM analysis_metadata WHERE request_id = $1",
+          [apiReqId],
+        );
+        assert.equal(metaRow.rows.length, 1);
+        assert.equal(metaRow.rows[0]?.risk_level, "high");
+        assert.equal(metaRow.rows[0]?.scam_category, "digital-arrest");
+        assert.ok((metaRow.rows[0]?.advisory_match_count ?? 0) >= 1);
+      } finally {
+        await server.close();
+        await db.query("DELETE FROM analysis_metadata WHERE request_id = $1", [apiReqId]);
       }
     });
   },

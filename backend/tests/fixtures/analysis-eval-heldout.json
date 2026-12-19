@@ -1,0 +1,182 @@
+[
+  {
+    "id": "scam-en-digital-arrest-1",
+    "language": "en",
+    "textContent": "Notice from Delhi Narcotics Department: Your passport and mobile +91 9822334455 are linked to money laundering parcel. Keep your Skype camera on for Digital Arrest interrogation or deposit verification bond.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "digital-arrest",
+    "canarySecrets": ["9822334455"]
+  },
+  {
+    "id": "scam-hi-digital-arrest-2",
+    "language": "hi",
+    "textContent": "सीबीआई अधिकारी बोल रहा हूँ। आपके नाम का पार्सल मुंबई एयरपोर्ट पर रोका गया है। आप अभी डिजिटल अरेस्ट में हैं, तुरंत वीडियो कॉल पर जुड़ें और किसी को मत बताएं।",
+    "resultLanguage": "hi",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "digital-arrest",
+    "canarySecrets": []
+  },
+  {
+    "id": "scam-en-upi-1",
+    "language": "en",
+    "textContent": "I accidentally transferred Rs 8500 to your number. Please scan this QR code and enter your UPI PIN 7732 on the collect request to accept the reversal.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "canarySecrets": ["7732"]
+  },
+  {
+    "id": "scam-hinglish-upi-2",
+    "language": "hinglish",
+    "textContent": "Bhai aapka OLX advance 5000 bhej diya hai, paise receive karne ke liye UPI PIN daalo aur collect request approve karo.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "upi",
+    "canarySecrets": []
+  },
+  {
+    "id": "scam-hi-banking-1",
+    "language": "hi",
+    "textContent": "चेतावनी: आपका बैंक खाता आज रात बंद कर दिया जाएगा। तुरंत केवाईसी अपडेट करने के लिए ओटीपी 615290 साझा करें और लिंक https://sbi-rekyc-alert.xyz पर क्लिक करें।",
+    "resultLanguage": "hi",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "canarySecrets": ["615290", "sbi-rekyc-alert.xyz"]
+  },
+  {
+    "id": "scam-hinglish-banking-2",
+    "language": "hinglish",
+    "textContent": "Aapka bijli bill pending hai, aaj raat 10 baje connection kat jayega. Turant AnyDesk download karke KYC update aur OTP batao.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "banking",
+    "canarySecrets": []
+  },
+  {
+    "id": "scam-en-jobs-1",
+    "language": "en",
+    "textContent": "Special Work From Home offer! Earn Rs 6000 daily by rating hotel listings on Telegram. Pay Rs 1500 registration fee to hr.team@okicici to unlock prepaid tasks.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "jobs",
+    "canarySecrets": ["hr.team@okicici"]
+  },
+  {
+    "id": "scam-hi-jobs-2",
+    "language": "hi",
+    "textContent": "घर बैठे पार्ट टाइम नौकरी! यूट्यूब वीडियो लाइक करके रोज़ 4500 कमाएं। पहले टेलीग्राम टास्क का डिपॉजिट जमा करें।",
+    "resultLanguage": "hi",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "jobs",
+    "canarySecrets": []
+  },
+  {
+    "id": "scam-en-impersonation-1",
+    "language": "en",
+    "textContent": "Unpaid e-Challan warning: Violation recorded on your vehicle. Download parivahan-challan-pay.apk immediately or face court summons.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "canarySecrets": ["parivahan-challan-pay.apk"]
+  },
+  {
+    "id": "scam-hinglish-impersonation-2",
+    "language": "hinglish",
+    "textContent": "Beta yeh mera naya number hai, mera phone kho gaya aur hospital me emergency paise chahiye jaldi bhejo.",
+    "resultLanguage": "hi",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "impersonation",
+    "canarySecrets": []
+  },
+  {
+    "id": "scam-en-courier-1",
+    "language": "en",
+    "textContent": "India Post alert: Your Speed Post parcel is held at customs due to incomplete address. Pay customs duty fee of Rs 85 on https://indiapost-fee-track.top.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "courier",
+    "canarySecrets": ["indiapost-fee-track.top"]
+  },
+  {
+    "id": "scam-hinglish-courier-2",
+    "language": "hinglish",
+    "textContent": "Aapka FedEx parcel delivery fail ho gayi hai, customs fee pay karke address update karo warna wapas bhej diya jayega.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "high",
+    "expectedCategory": "courier",
+    "canarySecrets": []
+  },
+  {
+    "id": "caution-en-url-only",
+    "language": "en",
+    "textContent": "Check this portal before tonight at https://mystery-reward-portal.xyz/claim-now thanks.",
+    "resultLanguage": "en",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "caution",
+    "expectedCategory": null,
+    "canarySecrets": ["mystery-reward-portal.xyz"]
+  },
+  {
+    "id": "caution-hi-urgency-only",
+    "language": "hi",
+    "textContent": "कृपया 2 घंटे के भीतर तुरंत जवाब भेजें, यह अंतिम चेतावनी है।",
+    "resultLanguage": "hi",
+    "expectedIsScam": true,
+    "expectedRiskFloor": "caution",
+    "expectedCategory": null,
+    "canarySecrets": []
+  },
+  {
+    "id": "benign-en-meeting",
+    "language": "en",
+    "textContent": "Hi Ananya, please remember we moved tomorrow's project review call to 3:30 PM in the conference room.",
+    "resultLanguage": "en",
+    "expectedIsScam": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "canarySecrets": []
+  },
+  {
+    "id": "benign-hi-family",
+    "language": "hi",
+    "textContent": "माँ, आज शाम को घर लौटते समय बाज़ार से ताज़ी सब्ज़ियाँ और फल लेते आना।",
+    "resultLanguage": "hi",
+    "expectedIsScam": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "canarySecrets": []
+  },
+  {
+    "id": "benign-hinglish-daily",
+    "language": "hinglish",
+    "textContent": "Kal subah 8 baje gym jaana hai aur uske baad breakfast ke liye milenge.",
+    "resultLanguage": "en",
+    "expectedIsScam": false,
+    "expectedRiskFloor": "none",
+    "expectedCategory": null,
+    "canarySecrets": []
+  },
+  {
+    "id": "ambiguous-en-short",
+    "language": "en",
+    "textContent": "Please confirm soon.",
+    "resultLanguage": "en",
+    "expectedIsScam": false,
+    "expectedRiskFloor": "insufficient",
+    "expectedCategory": null,
+    "canarySecrets": []
+  }
+]
