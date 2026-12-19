@@ -59,6 +59,19 @@ const envSchema = z.object({
   GEMINI_EMBEDDING_MAX_RPD: z.coerce.number().int().min(1).max(1000).default(900),
   INGEST_MAX_BYTES: z.coerce.number().int().min(65_536).max(25_000_000).default(10_485_760),
   INGEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
+  GROQ_API_KEY: optionalNonEmptyString,
+  GROQ_MODEL: z.string().trim().min(1).default("openai/gpt-oss-120b"),
+  GROQ_BASE_URL: z
+    .string()
+    .trim()
+    .url("GROQ_BASE_URL must be a valid HTTPS URL")
+    .refine((u) => u.startsWith("https://"), "GROQ_BASE_URL must use HTTPS")
+    .default("https://api.groq.com/openai/v1"),
+  GROQ_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
+  GROQ_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
+  GROQ_MAX_CONCURRENT: z.coerce.number().int().min(1).max(20).default(3),
+  GROQ_MAX_RPD: z.coerce.number().int().min(1).max(10_000).default(95),
+  ANALYSIS_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60_000).default(25_000),
 });
 
 export interface AppConfig {
@@ -84,6 +97,14 @@ export interface AppConfig {
   geminiEmbeddingMaxRpd: number;
   ingestMaxBytes: number;
   ingestTimeoutMs: number;
+  groqApiKey: string | undefined;
+  groqModel: string;
+  groqBaseUrl: string;
+  groqTimeoutMs: number;
+  groqMaxRetries: number;
+  groqMaxConcurrent: number;
+  groqMaxRpd: number;
+  analysisTimeoutMs: number;
 }
 
 export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig {
@@ -124,6 +145,14 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig 
     geminiEmbeddingMaxRpd: parsed.data.GEMINI_EMBEDDING_MAX_RPD,
     ingestMaxBytes: parsed.data.INGEST_MAX_BYTES,
     ingestTimeoutMs: parsed.data.INGEST_TIMEOUT_MS,
+    groqApiKey: parsed.data.GROQ_API_KEY,
+    groqModel: parsed.data.GROQ_MODEL,
+    groqBaseUrl: parsed.data.GROQ_BASE_URL,
+    groqTimeoutMs: parsed.data.GROQ_TIMEOUT_MS,
+    groqMaxRetries: parsed.data.GROQ_MAX_RETRIES,
+    groqMaxConcurrent: parsed.data.GROQ_MAX_CONCURRENT,
+    groqMaxRpd: parsed.data.GROQ_MAX_RPD,
+    analysisTimeoutMs: parsed.data.ANALYSIS_TIMEOUT_MS,
   };
 }
 

@@ -27,3 +27,14 @@ export const analysisMetadataCreateSchema = z.object({
 });
 
 export type AnalysisMetadataCreateInput = z.infer<typeof analysisMetadataCreateSchema>;
+
+export const analyzeTextRequestSchema = z.object({
+  textContent: z
+    .string()
+    .trim()
+    .min(15, "Please provide at least 15 characters of text to analyze.")
+    .max(4000, "Submitted text must not exceed 4,000 characters."),
+  resultLanguage: supportedLanguageSchema.default("en"),
+});
+
+export type AnalyzeTextRequestInput = z.infer<typeof analyzeTextRequestSchema>;

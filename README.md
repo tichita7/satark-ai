@@ -22,10 +22,15 @@ Satark AI is an India-first, multilingual, evidence-backed digital scam analysis
   - `GeminiEmbeddingProvider` (`@google/genai`, `gemini-embedding-001` at `768` dimensions with manual L2 normalization, `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` task types, bounded retries, timeouts, and free-tier TPM/RPM throttling).
   - Curated official Indian advisory ingestion pipeline (`safeFetcher` with HTTPS allowlist + DNS private-IP SSRF checks + byte/timeout caps, `cheerio` HTML & `pdf-parse` PDF extraction, NFC Unicode normalization, `@langchain/textsplitters`, SHA-256 deduplication, and atomic supersession).
   - Privacy-first query preprocessing (`querySanitizer` derives canonical zero-PII scam-pattern queries locally and fails closed before external embedding) + `PostgresHybridKnowledgeRetriever` combining `pgvector` cosine similarity, `'simple'` full-text search, Reciprocal Rank Fusion (RRF), active-only document deduplication, and keyword-only fallback.
+- **LLM Integration & Agentic Scam Analysis Engine (`Phase 3C`):**
+  - Pluggable `GroqLlmProvider` targeting Groq's free-tier `openai/gpt-oss-120b` (`128K` context, strict `json_schema` structured outputs, bounded retries, timeouts, daily RPD budget guard, and token/latency telemetry without sensitive payload logging), with automatic `deterministic_rag_fallback` when `GROQ_API_KEY` is unconfigured or quota/provider errors occur.
+  - Bounded stateful `LangGraph.js` workflow (`preprocess` -> conditional `early_exit` / `fail_closed_privacy` / `retrieve_narrow` -> conditional 1-hop `retrieve_broad` -> `llm_assess` or `deterministic_fallback` -> `finalize_grounding`), capped at `maxSteps = 8` (`recursionLimit = 12`).
+  - Deterministic EN/HI/Hinglish scam signal detector across all six categories (`digital-arrest`, `upi`, `banking`, `jobs`, `impersonation`, `courier`) enforcing risk floors, verified advisory citations (`advisory_documents` IDs only), allowlisted Indian cyber-reporting resources (`1930`, `cybercrime.gov.in`, `sancharsaathi.gov.in`, `cms.rbi.org.in`), and prohibition of safety guarantees.
+  - `POST /api/analyze/text` guest-accessible endpoint with Zod request validation (`15–4000` chars), bounded concurrency semaphore (`503 ANALYSIS_BUSY` + `Retry-After`), overall request timeout (`504`), client-abort cancellation (`499`), and privacy-first `analysis_metadata` persistence.
 
 ### Planned for Future Phases (Not Yet Implemented)
-- Structured LLM risk-assessment orchestration and explanation synthesis.
-- Screenshot OCR extraction and optional user accounts.
+- Connecting the Next.js `/analyze` frontend UI to live backend API endpoints.
+- Screenshot OCR extraction, safe URL reputation checks, and optional user accounts.
 
 ---
 
@@ -37,7 +42,8 @@ Satark AI/
 ├── frontend/              # Next.js App Router + React + TypeScript + Tailwind CSS
 ├── backend/               # Express.js + TypeScript API server, DB & RAG pipeline
 │   ├── src/
-│   │   ├── ai/            # Gemini embedding provider (L2-normalized 768d) & LLM stub
+│   │   ├── ai/            # Gemini embedding provider (768d) & Groq structured JSON LLM provider
+│   │   ├── analysis/      # Scam signal detector, LangGraph workflow, grounding, allowlist & eval
 │   │   ├── config/        # Zod-validated environment configuration
 │   │   ├── controllers/   # HTTP request handlers
 │   │   ├── db/            # Pool, SSL normalization, pgvector helper, safety guard, migrations
@@ -61,8 +67,9 @@ Satark AI/
 - [`002_advisory_supersession.sql`](file:///d:/MyProjects/Satark%20AI/backend/src/db/migrations/002_advisory_supersession.sql): Replaces the unconditional unique `(source_id, canonical_url, language)` constraint with an active-only partial unique index (`uq_advisory_documents_active_source_url_lang`) and adds `superseded_by` / `superseded_at` columns for non-destructive advisory revisions.
 - Never modify an already-applied migration file; create a new numbered migration instead.
 
-### Phase 3B Dependencies Added (`backend`)
+### Phase 3B & 3C Dependencies Added (`backend`)
 - `@google/genai` — Google Gemini SDK for `gemini-embedding-001` (`768`d MRL output)
+- `@langchain/langgraph` & `@langchain/core` — Bounded stateful agentic analysis graph with conditional routing
 - `@langchain/textsplitters` — `RecursiveCharacterTextSplitter` for Devanagari/English chunking
 - `cheerio` — Server-side HTML cleaning and article text extraction
 - `pdf-parse` — Official advisory PDF text extraction
@@ -99,6 +106,10 @@ Create local env files (ignored by Git; see `.env.example` and `backend/.env.exa
   GEMINI_API_KEY=YOUR_GEMINI_API_KEY
   GEMINI_EMBEDDING_MODEL=gemini-embedding-001
   INGEST_MAX_BYTES=10485760
+  GROQ_API_KEY=YOUR_GROQ_API_KEY
+  GROQ_MODEL=openai/gpt-oss-120b
+  GROQ_MAX_RPD=95
+  ANALYSIS_TIMEOUT_MS=25000
   ```
 - **`frontend/.env.local`**:
   ```env
@@ -137,7 +148,37 @@ Evaluated against curated official corpus (`11` documents / `111` chunks across 
   - Subsequent unchanged re-ingestion: `0` Gemini requests (`11/11` skipped via `content_sha256`).
   - Complete tuning + held-out evaluation suite: `10` cached requests (`~689` estimated tokens).
 
-### 5. Development Servers & Verification Scripts
+### 5. Agentic Scam Analysis API & Held-Out Evaluation
+
+```bash
+# Live Groq LLM + Neon RAG evaluation (refuses silent fallback):
+npm run agent:eval --workspace=backend
+
+# Explicit deterministic RAG fallback benchmark without LLM calls:
+npm run agent:eval --workspace=backend -- --fallback-only
+```
+
+- **Endpoint:** `POST /api/analyze/text`
+  - **Request body:** `{ "textContent": string (15..4000), "resultLanguage": "en" | "hi" }`
+  - **Response data:** `AnalysisResult`-aligned payload (`riskLevel`: `high | caution | none | insufficient`, `scamCategory`, localized `assessmentTag` / `categoryLabel`, grounded `warningSigns`, cited `explanations`, `actions`, `actionsToAvoid`, `advisories`, allowlisted `reportingResources`, `uncertaintyNote`, masked `sanitizedSnippet`, and execution `meta`).
+- **Observed Held-Out Evaluation (`18` EN / HI / Hinglish / benign cases):**
+  - **`live_groq_llm` (`openai/gpt-oss-120b` + Neon `pgvector` + Gemini RAG):**
+    - LLM-eligible cases: `14/14` succeeded (`0` silent fallbacks) + `4/4` benign/insufficient early-exit cases
+    - Scam classification accuracy: `1.000`, Precision / Recall / F1: `1.000 / 1.000 / 1.000`
+    - High-risk false negatives: `0`, Benign false positives: `0`
+    - Citation validity / Claim support / Structured output success: `1.000 / 1.000 / 1.000`
+    - Privacy leakage / Safety guarantee violations: `0 / 0`
+    - Latency: `2752.28 ms` avg (`p95`: `6372 ms`)
+    - Groq usage: `15` requests (including `1` recovered transient `429` retry), `16,556` prompt + `11,310` completion (`27,866` total) tokens; Gemini embeddings: `13` requests (`865` estimated input tokens)
+  - **`deterministic_rag_fallback` (`--fallback-only`, `model: null`):**
+    - Scam classification accuracy: `1.000`, Precision / Recall / F1: `1.000 / 1.000 / 1.000`
+    - High-risk false negatives: `0`, Benign false positives: `0`
+    - Citation validity / Claim support / Structured output success: `1.000 / 1.000 / 1.000`
+    - Privacy leakage / Safety guarantee violations: `0 / 0`
+    - Latency: `867.67 ms` avg (`p95`: `4702 ms`)
+  - **Mocked Groq LLM CI unit evaluation (`42/42` automated backend tests):** Verifies strict `json_schema` request formatting, 429 retry, Zod output validation, fail-closed privacy block, non-silent live eval guard, adaptive RAG broadening, deterministic risk floor enforcement, and held-out dataset metrics offline.
+
+### 6. Development Servers & Verification Scripts
 
 ```bash
 npm run dev:backend     # http://localhost:4000
@@ -156,5 +197,6 @@ npm run build
 ## Operational & Privacy Limitations
 
 - **Gemini Free-Tier Data Terms:** Google AI Studio free-tier terms permit Google to log/review/train on submitted payloads outside EEA/UK/Switzerland. To protect user privacy, `querySanitizer.ts` strips all raw user text, PII, OTPs, VPAs, and URLs locally and forwards only synthesized zero-PII scam-pattern descriptors (failing closed to local FTS if sanitization cannot be guaranteed).
-- **Single-Instance Rate Limiting:** `backend/src/middleware/rateLimiter.ts` stores per-IP counters in a bounded in-memory LRU `Map` (`maxTrackedKeys`, default `10_000`) per Node process; horizontal scaling behind multiple instances will require a shared backing store.
+- **Groq Free-Tier & Zero Data Retention (ZDR):** `GroqLlmProvider` sends only locally derived canonical scam descriptors, structured signal codes/metadata, and retrieved official advisories (never raw user text, `sanitizedSnippet`, OTPs, handles, or URLs). Free-tier `openai/gpt-oss-120b` enforces `100` RPD and `8,000` TPM (with internal reasoning tokens counted toward `max_completion_tokens`). Groq does not train on API inputs by default; enabling free self-serve Zero Data Retention in Groq Console Data Controls further prevents request logging.
+- **Single-Instance Rate Limiting & Concurrency Guard:** `backend/src/middleware/rateLimiter.ts` stores per-IP counters in a bounded in-memory LRU `Map` (`maxTrackedKeys`, default `10_000`) per Node process, and `AnalysisOrchestrator` caps concurrent in-flight analyses via `GROQ_MAX_CONCURRENT`; horizontal scaling across multiple instances will require a shared backing store.
 - **Official Source Restrictions:** Automated ingestion strictly respects HTTP `403`/WAF boundaries and reproduction policies (e.g., CERT-In requires written clearance prior to bulk republication and is excluded from automated body ingestion).

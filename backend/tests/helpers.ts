@@ -32,6 +32,14 @@ export function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig 
     geminiEmbeddingMaxRpd: 900,
     ingestMaxBytes: 10_485_760,
     ingestTimeoutMs: 20_000,
+    groqApiKey: undefined,
+    groqModel: "openai/gpt-oss-120b",
+    groqBaseUrl: "https://api.groq.com/openai/v1",
+    groqTimeoutMs: 15_000,
+    groqMaxRetries: 1,
+    groqMaxConcurrent: 3,
+    groqMaxRpd: 95,
+    analysisTimeoutMs: 25_000,
     ...overrides,
   };
 }

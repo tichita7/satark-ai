@@ -16,8 +16,9 @@ export function redactString(input: string): string {
   return input
     // Redact postgres/http credentials in URLs
     .replace(/(postgres(?:ql)?:\/\/)([^:@/\s]+):([^@/\s]+)@/gi, "$1[REDACTED]:[REDACTED]@")
-    // Redact Google API keys
+    // Redact Google & Groq API keys
     .replace(/\bAIza[0-9A-Za-z_-]{16,}\b/g, "[REDACTED_API_KEY]")
+    .replace(/\bgsk_[A-Za-z0-9]{16,}\b/g, "[REDACTED_API_KEY]")
     // Redact Bearer tokens
     .replace(/(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, "$1[REDACTED]")
     // Redact 12-digit Aadhaar-like numbers (with optional spaces/hyphens)
