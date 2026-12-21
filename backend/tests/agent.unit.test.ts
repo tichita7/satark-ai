@@ -6,6 +6,7 @@ import { GroqLlmProvider } from "../src/ai/groqLlmProvider";
 import type { LlmProvider, StructuredAssessmentInput } from "../src/ai/llmProvider";
 import { runAnalysisEvaluationSuite, type AnalysisEvalCase } from "../src/analysis/evalRunner";
 import { VERIFIED_REPORTING_ALLOWLIST_URLS } from "../src/analysis/reportingAllowlist";
+import { formatGroundedAdvisories } from "../src/analysis/responseGrounding";
 import {
   buildSanitizedSnippet,
   detectLocalScamSignals,
@@ -568,6 +569,249 @@ describe("Phase 3C Agentic Scam Analysis Engine (Groq, LangGraph, Grounding & AP
           evaluationType: "live_groq_llm",
         }),
       /Refusing to report fallback results as live LLM evaluation/i,
+    );
+  });
+
+  it("formatGroundedAdvisories surfaces document title, verified publication date, clean source summary, and assessment tie-back without raw truncation", () => {
+    const noisyChunk = createSampleChunk({
+      documentId: "doc-rbi-53325",
+      externalRef: "RBI-PR-53325",
+      sourceCode: "rbi",
+      sourceName: "Reserve Bank of India",
+      sourceShortName: "RBI",
+      documentTitle: "RBI Press Release — Public Awareness Booklet BE(A)WARE",
+      publishedAt: "2022-03-07T00:00:00.000Z",
+      documentSummary:
+        "Official RBI release summarizing root causes of digital financial fraud, protection of OTP/PIN/CVV, and grievance redressal.",
+      chunkText:
+        ". Skip to main content Not Pressed Change Language हिंदी Search the Website Table of Contents Subject Page No. Preface 1 Part A",
+    });
+
+    const undatedChunk = createSampleChunk({
+      documentId: "doc-dot-parcel",
+      externalRef: "DOT-SS-PARCEL-SCAM",
+      sourceCode: "dot_sanchar_saathi",
+      sourceName: "Department of Telecommunications — Sanchar Saathi",
+      sourceShortName: "DoT Sanchar Saathi",
+      documentTitle: "Beware of Undeliverable Parcel Scam — Sanchar Saathi Citizen Alert",
+      publishedAt: null,
+      documentSummary:
+        "DoT advisory detailing fake courier alerts asking for customs fees via phishing tracking links.",
+      chunkText: "UNDELIVERABLE PARCEL SCAM HOW THE SCAM WORKS STAY SAFE DO THIS INSTEAD",
+    });
+
+    const formatted = formatGroundedAdvisories([noisyChunk, undatedChunk], undefined, {
+      finalCategory: "banking",
+      explanations: [
+        {
+          claim: "Matches RBI warnings never to share OTP, PIN, or KYC credentials via unsolicited links.",
+          supportingDocumentId: "doc-rbi-53325",
+        },
+      ],
+    });
+
+    assert.equal(formatted.length, 2);
+    assert.equal(
+      formatted[0]?.documentTitle,
+      "RBI Press Release — Public Awareness Booklet BE(A)WARE",
+    );
+    assert.ok(formatted[0]?.publishedDateLabel?.en.includes("2022"));
+    assert.equal(formatted[0]?.summary.includes("Skip to main content"), false);
+    assert.equal(formatted[0]?.summary.includes("Table of Contents"), false);
+    assert.equal(
+      formatted[0]?.supportExplanation?.en,
+      "Matches RBI warnings never to share OTP, PIN, or KYC credentials via unsolicited links.",
+    );
+
+    // Undated source never fabricates a date and uses clean DoT summary
+    assert.equal(formatted[1]?.publishedDateLabel, null);
+    assert.equal(formatted[1]?.badgeText.en, "Official Advisory");
+    assert.equal(formatted[1]?.summary.includes("UNDELIVERABLE PARCEL SCAM"), false);
+    assert.ok(formatted[1]?.supportExplanation?.en.includes("DoT Sanchar Saathi"));
+  });
+
+  it("Rejects official 1930 helpline misinformation, drops ungrounded warningSigns, strips placeholders, and classifies payment screenshots as insufficient", async () => {
+    const mockRetriever: KnowledgeRetriever = {
+      async retrieve(_q, opts) {
+        return {
+          chunks: [
+            createSampleChunk({
+              scamCategory: opts.scamCategory ?? "digital-arrest",
+              documentId: "doc-pib-2082761",
+            }),
+          ],
+          insufficientEvidence: false,
+          retrievalMode: "hybrid",
+          matchedCategories: ["digital-arrest"],
+          topScore: 0.035,
+          topVectorSimilarity: 0.78,
+        };
+      },
+    };
+
+    // 1. Misleading LLM claiming 1930 is a fake helpline triggers deterministic fallback
+    const misinfoLlm: LlmProvider = {
+      providerName: "mock-llm",
+      modelName: "mock-openai/gpt-oss-120b",
+      getMetadata: () => ({ provider: "mock-llm", model: "mock-openai/gpt-oss-120b", structuredOutputs: true }),
+      getUsageStats: () => ({
+        requestCount: 0,
+        dailyRequestsRemaining: 95,
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        lastLatencyMs: 5,
+      }),
+      async generateStructuredAssessment(input) {
+        return {
+          riskLevel: "high",
+          scamCategory: "digital-arrest",
+          headline: "Beware of fake 1930 helpline callers",
+          summary: "Do not call the 1930 scam helpline; verify on cybercrime.gov.in only.",
+          warningSigns: [
+            {
+              title: "Fake police badge and Skype video call",
+              description: "Scammer showed a fake uniform over video call.",
+              sourceSignalCode: "non_existent_code",
+            },
+          ],
+          explanations: [
+            {
+              claim: "Matches PIB advisory.",
+              supportingDocumentId: input.retrievedAdvisories[0]!.documentId,
+            },
+          ],
+          immediateActions: [
+            { title: "Hang up:", description: "Verify with real police." },
+          ],
+          actionsToAvoid: ["Never trust 1930 callers asking for money."],
+          citedDocumentIds: [input.retrievedAdvisories[0]!.documentId],
+          uncertaintyNote: "No check can guarantee safety.",
+        };
+      },
+    };
+
+    const misinfoResult = await invokeScamAnalysisWorkflow(
+      {
+        retriever: mockRetriever,
+        llmProvider: misinfoLlm,
+        logger: createSilentLogger(),
+      },
+      {
+        requestId: "req-misinfo-1",
+        rawText: "CBI officer: Your Aadhaar parcel has drugs. Pay clearance deposit immediately.",
+        resultLanguage: "en",
+      },
+    );
+
+    assert.equal(misinfoResult.meta.analysisMode, "deterministic_rag_fallback");
+    assert.equal(misinfoResult.meta.llmUsed, false);
+    assert.equal(/fake 1930/i.test(JSON.stringify(misinfoResult)), false);
+    assert.equal(/verified portal below/i.test(JSON.stringify(misinfoResult)), false);
+    assert.ok(
+      misinfoResult.reportingResources.some((r) => r.helplineNumber === "1930"),
+    );
+
+    // 2. Ungrounded warning sign ("fake uniform and video call" absent from input) is filtered out
+    const ungroundedWarnLlm: LlmProvider = {
+      ...misinfoLlm,
+      async generateStructuredAssessment(input) {
+        return {
+          riskLevel: "high",
+          scamCategory: "digital-arrest",
+          headline: "High-risk digital arrest coercion detected",
+          summary: "Check cybercrime.gov.in to verify official complaints.",
+          warningSigns: [
+            {
+              title: "Fake police uniform over Skype video call",
+              description: "Caller wore a fake uniform on video call.",
+              sourceSignalCode: "hallucinated_signal",
+            },
+            {
+              title: "Urgency and authority intimidation",
+              description: "Claims CBI arrest unless payment is made immediately.",
+              sourceSignalCode: input.detectedSignals[0]?.code ?? "authority_coercion",
+            },
+          ],
+          explanations: [
+            {
+              claim: "Law enforcement does not conduct arrest over messages.",
+              supportingDocumentId: input.retrievedAdvisories[0]!.documentId,
+            },
+          ],
+          immediateActions: [
+            { title: "Disconnect immediately:", description: "Call 1930 to report." },
+          ],
+          actionsToAvoid: ["Never transfer money for verification."],
+          citedDocumentIds: [input.retrievedAdvisories[0]!.documentId],
+          uncertaintyNote: "No automated check can guarantee safety.",
+        };
+      },
+    };
+
+    const groundedWarnResult = await invokeScamAnalysisWorkflow(
+      {
+        retriever: mockRetriever,
+        llmProvider: ungroundedWarnLlm,
+        logger: createSilentLogger(),
+      },
+      {
+        requestId: "req-ungrounded-1",
+        rawText: "CBI warrant issued against your Aadhaar. Transfer deposit within 30 minutes.",
+        resultLanguage: "en",
+      },
+    );
+
+    const warningsText = JSON.stringify(groundedWarnResult.warningSigns);
+    assert.equal(/skype|uniform/i.test(warningsText), false);
+    assert.equal(/verified portal below/i.test(JSON.stringify(groundedWarnResult)), false);
+    assert.equal(groundedWarnResult.actions[0]?.title.endsWith(":"), false);
+
+    // 3. Payment credit notification screenshot defaults to "insufficient" (not "none" or "high")
+    const paymentRawText =
+      "Dear Customer, Your A/c XX4512 is credited with Rs. 15,000.00 via UPI Ref 612345678901. Avl Bal Rs. 48,210.50.";
+    const paymentScreenshotResult = await invokeScamAnalysisWorkflow(
+      {
+        retriever: {
+          async retrieve() {
+            return {
+              chunks: [],
+              insufficientEvidence: true,
+              retrievalMode: "hybrid",
+              matchedCategories: [],
+              topScore: 0,
+              topVectorSimilarity: 0,
+            };
+          },
+        },
+        llmProvider: null,
+        logger: createSilentLogger(),
+      },
+      {
+        requestId: "req-payment-1",
+        inputMode: "screenshot",
+        ocrResult: {
+          extractedText: paymentRawText,
+          summary: {
+            confidence: 91,
+            qualityStatus: "good",
+            detectedScripts: "en",
+            extractedCharCount: paymentRawText.length,
+            orientationNormalized: false,
+            imageWidth: 800,
+            imageHeight: 450,
+            elapsedMs: 120,
+          },
+        },
+        resultLanguage: "en",
+      },
+    );
+
+    assert.equal(paymentScreenshotResult.riskLevel, "insufficient");
+    assert.match(paymentScreenshotResult.summary, /OCR/i);
+    assert.match(
+      JSON.stringify(paymentScreenshotResult.actions),
+      /official bank or UPI app/i,
     );
   });
 });

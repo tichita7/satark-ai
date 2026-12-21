@@ -13,6 +13,7 @@ import { runCuratedIngestion } from "../src/ingestion/ingestService";
 import { PostgresHybridKnowledgeRetriever } from "../src/retrieval/hybridRetriever";
 import { PostgresAdvisoryRepository } from "../src/repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "../src/repositories/analysisMetadataRepository";
+import { PostgresUserRepository } from "../src/repositories/userRepository";
 import { createSilentLogger, startTestServer } from "./helpers";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
@@ -146,11 +147,13 @@ describe(
       assert.deepEqual(r1.skipped, [
         "001_initial_schema.sql",
         "002_advisory_supersession.sql",
+        "003_firebase_auth_users.sql",
       ]);
       assert.deepEqual(r2.applied, []);
       assert.deepEqual(r2.skipped, [
         "001_initial_schema.sql",
         "002_advisory_supersession.sql",
+        "003_firebase_auth_users.sql",
       ]);
     });
 
@@ -651,6 +654,87 @@ describe(
         await server.close();
         await shutdownResources();
         await db.query("DELETE FROM analysis_metadata WHERE request_id IN ($1, $2)", [urlReqId, imgReqId]);
+      }
+    });
+
+    it("supports Firebase user sync, preferences persistence, metadata linkage, and account deletion on dev PostgreSQL", async () => {
+      assert.equal(targetVerified, true);
+
+      // Ensure migration 003 applied cleanly and columns exist
+      const colRes = await db.query<{ column_name: string }>(
+        `SELECT column_name FROM information_schema.columns
+         WHERE table_name = 'users' AND column_name IN ('firebase_uid', 'auth_method', 'email_verified', 'last_login_at')
+         ORDER BY column_name ASC`,
+      );
+      assert.deepEqual(
+        colRes.rows.map((r) => r.column_name),
+        ["auth_method", "email_verified", "firebase_uid", "last_login_at"],
+      );
+
+      const userRepo = new PostgresUserRepository(db);
+      const metadataRepo = new PostgresAnalysisMetadataRepository(db);
+      const syntheticUid = `__test_fb_${runTag}`;
+      const syntheticEmail = `test_${runTag}@example.in`;
+      const authReqId = `__test_auth_${runTag}`;
+
+      let createdUserId: string | null = null;
+      try {
+        const synced = await userRepo.syncFirebaseUser({
+          uid: syntheticUid,
+          email: syntheticEmail,
+          emailVerified: true,
+          displayName: "Synthetic Test User",
+          authMethod: "google.com",
+        });
+        createdUserId = synced.user.id;
+        assert.equal(synced.user.firebaseUid, syntheticUid);
+        assert.equal(synced.user.authProvider, "firebase");
+        assert.equal(synced.user.authMethod, "google.com");
+        assert.equal(synced.preferences.preferredTheme, "light");
+
+        const updated = await userRepo.updatePreferences(synced.user.id, {
+          preferredLanguage: "hi",
+          preferredTheme: "dark",
+          largerReadingText: true,
+          autoPlayVoice: true,
+        });
+        assert.equal(updated.user.preferredLanguage, "hi");
+        assert.equal(updated.preferences.preferredTheme, "dark");
+        assert.equal(updated.preferences.largerReadingText, true);
+        assert.equal(updated.preferences.autoPlayVoice, true);
+
+        const meta = await metadataRepo.record({
+          requestId: authReqId,
+          inputMode: "text",
+          inputLanguage: "en",
+          resultLanguage: "hi",
+          riskLevel: "high",
+          scamCategory: "banking",
+          advisoryMatchCount: 1,
+          latencyMs: 42,
+          isGuest: false,
+          userId: synced.user.id,
+        });
+        assert.ok(meta.id);
+
+        const deleted = await userRepo.deleteUser(synced.user.id);
+        assert.equal(deleted, true);
+
+        // User row and user_preferences should be gone; analysis_metadata.user_id becomes NULL via ON DELETE SET NULL
+        const afterUser = await userRepo.getUserById(synced.user.id);
+        assert.equal(afterUser, null);
+        const afterMeta = await db.query<{ user_id: string | null; is_guest: boolean }>(
+          "SELECT user_id, is_guest FROM analysis_metadata WHERE request_id = $1",
+          [authReqId],
+        );
+        assert.equal(afterMeta.rows.length, 1);
+        assert.equal(afterMeta.rows[0]?.user_id, null);
+        createdUserId = null;
+      } finally {
+        await db.query("DELETE FROM analysis_metadata WHERE request_id = $1", [authReqId]);
+        if (createdUserId) {
+          await db.query("DELETE FROM users WHERE id = $1", [createdUserId]);
+        }
       }
     });
   },

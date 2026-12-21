@@ -81,7 +81,7 @@ export const CURATED_ADVISORY_DOCUMENTS: readonly CuratedAdvisoryEntry[] = [
     scamCategory: "digital-arrest",
     canonicalUrl: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2068698&lang=1",
     expectedFormat: "html",
-    publishedAtIso: null,
+    publishedAtIso: "2024-10-27T12:26:00.000Z",
     summary:
       "Government awareness release clarifying that no investigative agency conducts digital arrests or interrogations over phone or video calls, and advising immediate reporting to helpline 1930.",
   },
@@ -139,15 +139,15 @@ export const CURATED_ADVISORY_DOCUMENTS: readonly CuratedAdvisoryEntry[] = [
   },
   {
     sourceCode: "rbi",
-    externalRef: "RBI-PR-53325",
-    title: "RBI Press Release — Public Awareness Booklet BE(A)WARE on Financial Frauds",
+    externalRef: "RBI-PR-53372",
+    title: "RBI Releases BE(A)WARE — Booklet on Modus Operandi of Financial Frauds",
     language: "en",
     scamCategory: "banking",
-    canonicalUrl: "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=53325",
+    canonicalUrl: "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=53372",
     expectedFormat: "html",
     publishedAtIso: "2022-03-07T00:00:00.000Z",
     summary:
-      "Official RBI release summarizing root causes of digital financial fraud, protection of confidential credentials (OTP, PIN, CVV), and grievance redressal via RBI CMS.",
+      "Official RBI Press Release (March 7, 2022) introducing the BE(A)WARE booklet on digital financial fraud modus operandi, protecting OTP/PIN/CVV, and reporting via RBI CMS.",
   },
   {
     sourceCode: "dot_sanchar_saathi",
@@ -183,7 +183,7 @@ export const CURATED_ADVISORY_DOCUMENTS: readonly CuratedAdvisoryEntry[] = [
     scamCategory: "impersonation",
     canonicalUrl: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2319087&lang=1",
     expectedFormat: "html",
-    publishedAtIso: null,
+    publishedAtIso: "2026-10-05T08:57:00.000Z",
     summary:
       "Ministry of Communications update explaining how citizens report suspected fraud calls, KYC impersonation, and telecom misuse via Chakshu on Sanchar Saathi.",
   },

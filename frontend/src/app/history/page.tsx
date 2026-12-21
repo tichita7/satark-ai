@@ -278,7 +278,7 @@ export default function HistoryPage() {
 
               <div className="flex items-center gap-2 shrink-0">
                 <Link
-                  href={`/analyze/results?fixture=${item.fixtureKey}`}
+                  href={`/analyze/results?historyId=${encodeURIComponent(item.id)}`}
                   className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-md border border-outline-variant text-primary font-label text-label-md hover:border-primary transition-colors duration-state-change"
                 >
                   {t.history.viewReport}

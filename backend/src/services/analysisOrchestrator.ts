@@ -11,6 +11,7 @@ export interface TextAnalysisOrchestrationRequest {
   requestId: string;
   textContent: string;
   resultLanguage: "en" | "hi";
+  userId?: string | null;
   signal?: AbortSignal;
 }
 
@@ -18,6 +19,7 @@ export interface UrlAnalysisOrchestrationRequest {
   requestId: string;
   url: string;
   resultLanguage: "en" | "hi";
+  userId?: string | null;
   signal?: AbortSignal;
 }
 
@@ -26,6 +28,7 @@ export interface ScreenshotAnalysisOrchestrationRequest {
   imageBuffer: Buffer;
   declaredMimeType: string;
   resultLanguage: "en" | "hi";
+  userId?: string | null;
   signal?: AbortSignal;
 }
 
@@ -72,6 +75,7 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
   private async runWithConcurrencyAndTimeout(params: {
     requestId: string;
     inputMode: AnalysisInputMode;
+    userId?: string | null;
     signal?: AbortSignal;
     task: (combinedSignal: AbortSignal) => Promise<GroundedAnalysisResponse>;
   }): Promise<GroundedAnalysisResponse> {
@@ -103,7 +107,8 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
             scamCategory: result.scamCategory,
             advisoryMatchCount: result.advisories.length,
             latencyMs: result.meta.latencyMs,
-            isGuest: true,
+            isGuest: !params.userId,
+            userId: params.userId ?? null,
           });
         } catch (metaErr) {
           this.logger?.warn("analysis_metadata_persist_failed", {
@@ -134,6 +139,7 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
     return this.runWithConcurrencyAndTimeout({
       requestId: request.requestId,
       inputMode: "text",
+      userId: request.userId,
       signal: request.signal,
       task: (combinedSignal) =>
         invokeScamAnalysisWorkflow(
@@ -159,6 +165,7 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
     return this.runWithConcurrencyAndTimeout({
       requestId: request.requestId,
       inputMode: "url",
+      userId: request.userId,
       signal: request.signal,
       task: (combinedSignal) =>
         invokeScamAnalysisWorkflow(
@@ -189,6 +196,7 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
     return this.runWithConcurrencyAndTimeout({
       requestId: request.requestId,
       inputMode: "screenshot",
+      userId: request.userId,
       signal: request.signal,
       task: async (combinedSignal) => {
         const ocrResult = await ocrEngine.extractText(request.imageBuffer, {

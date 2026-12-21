@@ -56,7 +56,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link
                 href="/analyze"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[52px] px-8 py-2 rounded-md bg-primary text-on-primary hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[52px] px-8 py-2 rounded-md bg-primary text-on-primary hover:opacity-95 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-[transform,opacity,background-color] duration-state-change"
               >
                 <SearchCheckIcon className="w-5 h-5 shrink-0" />
                 <span className="font-label text-label-lg">{t.landing.primaryCta}</span>
@@ -64,7 +64,7 @@ export default function HomePage() {
 
               <Link
                 href="/awareness"
-                className="hidden md:inline-flex items-center justify-center min-h-[52px] px-6 py-2 rounded-md border border-outline-variant bg-surface-card dark:bg-surface-container text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="hidden md:inline-flex items-center justify-center min-h-[52px] px-6 py-2 rounded-md border border-outline-variant bg-surface-card dark:bg-surface-container text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high active:scale-[0.99] transition-[transform,background-color,border-color] duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span className="font-label text-label-lg">{t.landing.secondaryCta}</span>
               </Link>
@@ -88,21 +88,21 @@ export default function HomePage() {
 
           {/* Hero Preview Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container-low p-4 md:p-6 flex flex-col gap-3 md:gap-4">
+            <div className="satark-animate-enter satark-interactive-card rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container-low p-4 md:p-6 flex flex-col gap-3 md:gap-4">
               <div className="flex items-center justify-between gap-4">
                 <span className="font-label text-label-sm md:text-label-md text-on-surface-variant">
                   {t.landing.exampleLabel}
                 </span>
                 <span
                   role="status"
-                  className="inline-flex items-center gap-1 px-2 md:px-4 py-1 rounded-full bg-error-container text-on-error-container"
+                  className="satark-icon-settle inline-flex items-center gap-1 px-2 md:px-4 py-1 rounded-full bg-error-container text-on-error-container"
                 >
                   <WarningIcon className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
                   <span className="font-label text-label-sm">{t.landing.highRiskBadge}</span>
                 </span>
               </div>
 
-              <div className="rounded-sm md:rounded-md border border-outline-variant bg-surface-container-low dark:bg-surface-container p-2 md:p-4">
+              <div className="satark-stagger-1 rounded-sm md:rounded-md border border-outline-variant bg-surface-container-low dark:bg-surface-container p-2 md:p-4">
                 <p className="font-mono text-body-sm md:text-mono-md text-on-surface md:hidden">
                   {t.landing.exampleMessageMobile}
                 </p>
@@ -111,14 +111,14 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <p className="font-body text-body-sm text-on-surface-variant md:hidden">
+              <p className="satark-stagger-2 font-body text-body-sm text-on-surface-variant md:hidden">
                 <strong className="text-on-surface">{t.landing.exampleReasonMobilePrefix}</strong>{" "}
                 {t.landing.exampleReasonMobileBody}
               </p>
 
               <div className="hidden md:flex flex-col gap-2">
-                <div className="flex items-start gap-2">
-                  <ErrorIcon className="w-5 h-5 text-error mt-1 shrink-0" />
+                <div className="satark-stagger-2 flex items-start gap-2">
+                  <ErrorIcon className="satark-icon-settle w-5 h-5 text-error mt-1 shrink-0" />
                   <p className="font-body text-body-md text-on-surface">
                     <strong>{t.landing.exampleReasonPrefix.split(":")[0]}:</strong>
                     {t.landing.exampleReasonPrefix.split(":")[1]}{" "}
@@ -128,8 +128,8 @@ export default function HomePage() {
                     {t.landing.exampleReasonSuffix}
                   </p>
                 </div>
-                <div className="flex items-start gap-2">
-                  <FactCheckIcon className="w-5 h-5 text-primary mt-1 shrink-0" />
+                <div className="satark-stagger-3 flex items-start gap-2">
+                  <FactCheckIcon className="satark-icon-settle w-5 h-5 text-primary mt-1 shrink-0" />
                   <p className="font-body text-body-md text-on-surface-variant">
                     <strong className="text-on-surface">{t.landing.exampleStepPrefix}</strong>{" "}
                     {t.landing.exampleStepBody}
@@ -159,7 +159,7 @@ export default function HomePage() {
           {LANDING_SCAM_CATEGORIES.map((category) => (
             <article
               key={category.id}
-              className="h-full rounded-md md:rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container-low p-4 md:p-6 flex flex-col gap-2"
+              className="satark-interactive-card h-full rounded-md md:rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container-low p-4 md:p-6 flex flex-col gap-2"
             >
               <CategoryIconTile variant={category.variant} icon={category.icon} />
               <h3 className="font-title text-title-md text-on-surface md:hidden">
@@ -207,7 +207,7 @@ export default function HomePage() {
             {t.landing.howSteps.map((step, index) => (
               <div
                 key={step.title}
-                className="rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container p-6 flex flex-col gap-4"
+                className="satark-interactive-card rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container p-6 flex flex-col gap-4"
               >
                 {index === 0 && <ContentPasteIcon className="w-7 h-7 text-primary" />}
                 {index === 1 && <PolicyIcon className="w-7 h-7 text-primary" />}

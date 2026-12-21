@@ -45,6 +45,9 @@ export function createTestConfig(overrides: Partial<AppConfig> = {}): AppConfig 
     ocrTimeoutMs: 15_000,
     ocrMaxWorkers: 2,
     ocrMinConfidence: 35,
+    firebaseProjectId: undefined,
+    firebaseClientEmail: undefined,
+    firebasePrivateKey: undefined,
     ...overrides,
   };
 }

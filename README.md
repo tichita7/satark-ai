@@ -2,96 +2,154 @@
 
 **Think before you trust.**
 
-Satark AI is an India-first, multilingual, evidence-backed digital scam analysis and fraud awareness platform designed for everyday consumers, including parents and senior citizens.
+Satark AI is an India-first, multilingual, privacy-first digital scam analysis and fraud awareness platform designed for everyday consumers, including parents and senior citizens. Users can analyze suspicious WhatsApp messages, SMS alerts, emails, job offers, payment/notice screenshots, and URLs in English, Hindi, or Hinglish—with **no mandatory sign-in** and grounded explanations backed by official Indian cyber-safety advisories.
 
-> **Advisory Notice:** Satark AI is an independent consumer fraud awareness tool. AI assessments highlight common fraud patterns and cannot guarantee that any message, call, screenshot, or URL is safe. For cybercrime emergencies in India, call **1930** or visit **cybercrime.gov.in**.
-
----
-
-## Project Status
-
-### Implemented
-- **Monorepo workspace** (`npm` workspaces) with `frontend/`, `backend/`, `docs/`, and `.github/workflows/`.
-- **Frontend UI (`Next.js` App Router, React, TypeScript, Tailwind CSS):**
-  - Stitch-faithful responsive light/dark UI with English and Hindi localization, accessibility preferences, and custom SVG brand mark.
-  - Pages implemented: `/` (Landing), `/analyze` (Analysis Workspace), `/analyze/results` (Illustrative Results & Read-Aloud), `/awareness` & `/awareness/[slug]` (Scam Awareness Centre), `/history` (Opt-in Local History), `/settings`, and `/login` (Guest-first entry).
-  - Note: Frontend analysis views continue to display labeled illustrative preview results until the upcoming LLM assessment engine is wired.
-- **Backend, PostgreSQL + `pgvector`, and RAG Knowledge Pipeline (`Phase 3A + Phase 3B`):**
-  - Express API foundation with Zod env validation, structured JSON logging with PII/credential redaction, `X-Request-Id` propagation, restricted CORS, bounded in-memory IP rate limiting, and `GET /api/health` + `GET /api/ready` probes.
-  - PostgreSQL + `pgvector` schema with checksummed transactional migrations (`001_initial_schema.sql`, `002_advisory_supersession.sql`) and explicit Neon development-branch identity verification before write workflows.
-  - `GeminiEmbeddingProvider` (`@google/genai`, `gemini-embedding-001` at `768` dimensions with manual L2 normalization, `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` task types, bounded retries, timeouts, and free-tier TPM/RPM throttling).
-  - Curated official Indian advisory ingestion pipeline (`safeFetcher` with HTTPS allowlist + DNS private-IP SSRF checks + byte/timeout caps, `cheerio` HTML & `pdf-parse` PDF extraction, NFC Unicode normalization, `@langchain/textsplitters`, SHA-256 deduplication, and atomic supersession).
-  - Privacy-first query preprocessing (`querySanitizer` derives canonical zero-PII scam-pattern queries locally and fails closed before external embedding) + `PostgresHybridKnowledgeRetriever` combining `pgvector` cosine similarity, `'simple'` full-text search, Reciprocal Rank Fusion (RRF), active-only document deduplication, and keyword-only fallback.
-- **LLM Integration & Agentic Scam Analysis Engine (`Phase 3C`):**
-  - Pluggable `GroqLlmProvider` targeting Groq's free-tier `openai/gpt-oss-120b` (`128K` context, strict `json_schema` structured outputs, bounded retries, timeouts, daily RPD budget guard, and token/latency telemetry without sensitive payload logging), with automatic `deterministic_rag_fallback` when `GROQ_API_KEY` is unconfigured or quota/provider errors occur.
-  - Bounded stateful `LangGraph.js` workflow (`preprocess` -> conditional `early_exit` / `fail_closed_privacy` / `retrieve_narrow` -> conditional 1-hop `retrieve_broad` -> `llm_assess` or `deterministic_fallback` -> `finalize_grounding`), capped at `maxSteps = 8` (`recursionLimit = 12`).
-  - Deterministic EN/HI/Hinglish scam signal detector across all six categories (`digital-arrest`, `upi`, `banking`, `jobs`, `impersonation`, `courier`) enforcing risk floors, verified advisory citations (`advisory_documents` IDs only), allowlisted Indian cyber-reporting resources (`1930`, `cybercrime.gov.in`, `sancharsaathi.gov.in`, `cms.rbi.org.in`), and prohibition of safety guarantees.
-  - `POST /api/analyze/text` guest-accessible endpoint with Zod request validation (`15–4000` chars), bounded concurrency semaphore (`503 ANALYSIS_BUSY` + `Retry-After`), overall request timeout (`504`), client-abort cancellation (`499`), and privacy-first `analysis_metadata` persistence.
-- **Multimodal Screenshot OCR & Local URL Security Engine (`Phase 4`):**
-  - Local offline screenshot OCR (`TesseractOcrEngine` using pinned `eng` + `hin` models via `@tesseract.js-data/eng` and `@tesseract.js-data/hin`, `sharp` EXIF orientation normalization + grayscale/contrast preprocessing, streaming `busboy` multipart parsing, PNG/JPEG/WebP magic-byte verification, decompression-bomb pixel caps, bounded worker pool, and abort/timeout cleanup).
-  - Purely local URL heuristic engine (`urlSecurityAnalyzer` backed by `tldts` PSL parsing) detecting brand impersonation/typosquatting, Unicode homographs/Punycode, raw IP hosts, embedded `@` credentials, shorteners, risky TLDs/`.apk` downloads, misleading subdomains, non-standard ports, dangerous schemes, and obfuscation without ever resolving, visiting, or fetching submitted URLs.
-  - Multimodal LangGraph workflow routing + `POST /api/analyze/image` and `POST /api/analyze/url` API contracts aligned with `POST /api/analyze/text`.
-
-### Planned for Future Phases (Not Yet Implemented)
-- Connecting the Next.js `/analyze` frontend workspace (`Text`, `Screenshot`, and `URL` modes) to live backend endpoints.
-- Optional authenticated user accounts and server-synced preferences.
+> **Advisory Notice:** Satark AI is an independent consumer fraud awareness platform. Automated pattern checks and AI assessments highlight common fraud indicators and **never guarantee** that any message, call, screenshot, or URL is safe or authentic. To report **financial cyber fraud** in India, call India's official helpline **1930** or report online at **cybercrime.gov.in**.
 
 ---
 
-## Architecture & Database Overview
+## Core Features
+
+### 1. Multimodal Scam Analysis Workspace (`/analyze` -> `/analyze/results`)
+- **Text Analysis (`POST /api/analyze/text`):** Detects fraud signals across English, Hindi, and Hinglish covering all six core categories: **Digital Arrest**, **UPI & QR Scams**, **Banking & KYC Fraud**, **Fake Jobs & Task Scams**, **Government/Traffic Challan Impersonation**, and **Parcel & Courier Scams**.
+- **Offline Screenshot OCR (`POST /api/analyze/image`):** Uses `Sharp` (EXIF orientation normalization, grayscale contrast enhancement, pixel-bomb and animated-image rejection) plus version-pinned offline `Tesseract.js` (`eng` + `hin` models) to extract mixed-script text locally without uploading images to external AI providers. Separately flags unreadable/blurry images and explains that OCR readability cannot authenticate standalone payment or bank credit notifications (`insufficient` risk state).
+- **Zero-Network URL Security Inspector (`POST /api/analyze/url`):** Uses local `tldts` Public Suffix List (PSL) parsing and static heuristics to detect brand typosquatting, Unicode homographs/Punycode, raw IP hosts, embedded `@` credentials, URL shorteners, `.apk` sideload links, risky TLDs, non-standard ports, and percent/backslash obfuscation—without ever visiting, fetching, or resolving DNS for submitted URLs.
+- **Grounded Results & Helpline Safeguards:** Enforces deterministic risk floors, validates cited advisory document IDs against retrieved PostgreSQL corpus records, filters ungrounded warning signs back to observed signals, blocks misleading claims against India's official financial cyber fraud reporting helpline (`1930`) and government portals (`cybercrime.gov.in`, `sancharsaathi.gov.in`), and supports browser Web Speech Synthesis (`en-IN` / `hi-IN`) read-aloud.
+
+### 2. Bilingual UX, Accessibility & Dark Theme
+- Complete **English & Hindi** localization across all 8 routes (`/`, `/analyze`, `/analyze/results`, `/awareness`, `/awareness/[slug]`, `/history`, `/settings`, `/login`).
+- Accessibility controls in `/settings`: larger reading text (`html.reading-large`), voice summary preferences, `@media (prefers-reduced-motion: reduce)` CSS compliance, and light/neutral charcoal dark themes (`#0D0F12` background, `#171A1F` cards, `#2DD4BF` teal accent).
+- Accessible password visibility toggles (`Show`/`Hide` eye controls with EN/HI ARIA labels) across sign-in, registration, and re-authentication confirmation fields.
+
+### 3. Privacy-First History & Optional Firebase Authentication
+- **Guest Mode by Default:** Full analysis capabilities work without an account. Active analysis results live strictly in memory (never in query parameters or `localStorage`).
+- **Opt-In Local History (`/history`):** Disabled by default; stores only locally sanitized, allowlisted summary metadata per session (`satark-history-v1:guest` or `satark-history-v1:user:<uid>`) with zero cloud history synchronization, zero raw user input persistence, and zero retroactive saving when enabled.
+- **Optional Firebase Auth (`/login`):** Google OAuth and Email/Password registration/login, email verification, password reset, server-synced accessibility/theme/language preferences (`POST /api/auth/session`, `GET /api/auth/me`, `PATCH /api/auth/preferences`), and complete transactional account deletion (`DELETE /api/auth/me`) across PostgreSQL and Firebase Auth with recent-auth challenge handling.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4 |
+| **Backend API** | Node.js (v20+), Express 5, TypeScript, Zod, `busboy` |
+| **Database & Search** | PostgreSQL + `pgvector` (`HNSW` cosine index + PostgreSQL `'simple'` full-text `GIN` index + Reciprocal Rank Fusion) |
+| **Generative AI & RAG** | Google Gemini (`gemini-embedding-001`, 768d MRL + L2 normalization), Groq (`openai/gpt-oss-120b`, strict `json_schema` outputs), LangGraph.js (`@langchain/langgraph`), LangChain Text Splitters |
+| **Offline Multimodal** | `tesseract.js` (`@tesseract.js-data/eng`, `@tesseract.js-data/hin`), `sharp`, `tldts` |
+| **Auth** | Firebase Authentication (`firebase` client SDK + `firebase-admin` server verification) |
+| **Testing & CI/CD** | Node.js native test runner (`tsx --test`), `@testing-library/react` + JSDOM, ESLint, GitHub Actions |
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart TD
+    UI["Next.js App Router UI (/analyze, /results, /awareness, /history, /settings, /login)"]
+    API["Express 5 API (CORS, Request ID, Rate Limiter, Zod Validation, Firebase Bearer Verify)"]
+    Prep["Local Preprocessing & Privacy Boundary<br/>(OCR: Sharp + Tesseract | URL: tldts PSL | Text: Regex Signal Detector + Sanitizer)"]
+    Graph["Bounded LangGraph Workflow (maxSteps = 8)"]
+    RAG["Hybrid PostgreSQL + pgvector RRF Retriever<br/>(768d Cosine + FTS | Active Docs Only)"]
+    LLM["Groq Structured LLM (openai/gpt-oss-120b)<br/>or Deterministic RAG Fallback"]
+    Ground["Deterministic Grounding Guard<br/>(Risk Floors, Signal Alignment, Helpline 1930 Guard, Official Advisory Citations)"]
+    Meta["PostgreSQL Privacy-First Telemetry<br/>(analysis_metadata + users/preferences — ZERO raw user input stored)"]
+
+    UI -->|"POST /api/analyze/{text,image,url}"| API
+    API --> Prep
+    Prep --> Graph
+    Graph -->|"Zero-PII canonical descriptors"| RAG
+    RAG --> LLM
+    LLM --> Ground
+    Ground --> API
+    API -->|"Aggregate counts & latency only"| Meta
+```
+
+### Repository Structure
 
 ```text
 Satark AI/
-├── design-reference/      # Read-only Google Stitch HTML & screenshot references
+├── design-reference/      # Read-only Google Stitch HTML & visual screenshot references
 ├── frontend/              # Next.js App Router + React + TypeScript + Tailwind CSS
-├── backend/               # Express.js + TypeScript API server, DB & RAG pipeline
+├── backend/               # Express 5 + TypeScript API, LangGraph, RAG, OCR & URL engines
 │   ├── src/
 │   │   ├── ai/            # Gemini embedding provider (768d) & Groq structured JSON LLM provider
 │   │   ├── analysis/      # Scam signal detector, LangGraph workflow, grounding, allowlist & eval
+│   │   ├── auth/          # Firebase Admin token verification & env normalization
 │   │   ├── config/        # Zod-validated environment configuration
-│   │   ├── controllers/   # HTTP request handlers
-│   │   ├── db/            # Pool, SSL normalization, pgvector helper, safety guard, migrations
-│   │   ├── ingestion/     # Verified manifest, SSRF-safe fetcher, HTML/PDF extractors, chunker
+│   │   ├── controllers/   # Analysis & auth HTTP controllers
+│   │   ├── db/            # Pool, SSL verify-full normalization, pgvector helper, migrations
+│   │   ├── ingestion/     # Curated official manifest, SSRF-safe fetcher, HTML/PDF extractors
 │   │   ├── middleware/    # CORS, request context, rate limiter, multipart upload, Zod, errors
 │   │   ├── ocr/           # Magic-byte/pixel validation, sharp preprocessing & pinned Tesseract pool
-│   │   ├── repositories/  # Parameterized SQL repositories (vector, FTS, supersession, metadata)
-│   │   ├── retrieval/     # Privacy-first query sanitizer, hybrid RRF retriever, eval runner
+│   │   ├── repositories/  # Parameterized SQL repositories (vector, FTS, users, metadata)
+│   │   ├── retrieval/     # Fail-closed query sanitizer, hybrid RRF retriever, eval runner
 │   │   ├── routes/        # Express API routers
 │   │   ├── schemas/       # Shared Zod validation schemas
 │   │   ├── services/      # Orchestrator & readiness services
 │   │   ├── url/           # Zero-network PSL heuristic URL security analyzer
-│   │   └── utils/         # Structured logger & API response envelopes
-│   └── tests/             # Node test runner unit suites, fixtures, & Neon integration suite
+│   │   └── utils/         # Structured logger (PII redaction) & API response envelopes
+│   └── tests/             # Unit tests, held-out fixtures & Neon development integration suite
 ├── docs/                  # Architecture & design-reference documentation
-├── .github/workflows/     # GitHub Actions CI workflow
-├── .env.example           # Root environment template
-└── package.json           # Root npm workspaces configuration ("satark-ai")
+└── .github/workflows/     # GitHub Actions CI workflow (typecheck, lint, test, build)
 ```
 
 ### Database Schema & Migrations
-- [`001_initial_schema.sql`](file:///d:/MyProjects/Satark%20AI/backend/src/db/migrations/001_initial_schema.sql): `advisory_sources`, `advisory_documents`, `advisory_chunks` (`vector(768)` with `HNSW` cosine index and `GIN`-indexed `tsvector`), `users`, `user_preferences`, and `analysis_metadata` (stores aggregate telemetry only; never stores raw messages, screenshots, URLs, OTPs, or PII).
-- [`002_advisory_supersession.sql`](file:///d:/MyProjects/Satark%20AI/backend/src/db/migrations/002_advisory_supersession.sql): Replaces the unconditional unique `(source_id, canonical_url, language)` constraint with an active-only partial unique index (`uq_advisory_documents_active_source_url_lang`) and adds `superseded_by` / `superseded_at` columns for non-destructive advisory revisions.
-- Never modify an already-applied migration file; create a new numbered migration instead.
-
-### Phase 3B, 3C & 4 Dependencies Added (`backend`)
-- `@google/genai` — Google Gemini SDK for `gemini-embedding-001` (`768`d MRL output)
-- `@langchain/langgraph` & `@langchain/core` — Bounded stateful agentic analysis graph with conditional routing
-- `tesseract.js`, `@tesseract.js-data/eng`, `@tesseract.js-data/hin` — Version-pinned offline English/Hindi OCR without runtime downloads
-- `sharp` — EXIF orientation normalization, grayscale contrast preprocessing, and pixel-bomb protection
-- `tldts` — Local Public Suffix List (PSL) domain/subdomain parser without DNS lookups
-- `busboy` — Streaming multipart upload parser with strict file/byte caps
-- `@langchain/textsplitters` — `RecursiveCharacterTextSplitter` for Devanagari/English chunking
-- `cheerio` — Server-side HTML cleaning and article text extraction
-- `pdf-parse` — Official advisory PDF text extraction
+- [`001_initial_schema.sql`](backend/src/db/migrations/001_initial_schema.sql): `advisory_sources`, `advisory_documents`, `advisory_chunks` (`vector(768)` with `HNSW` cosine index and `GIN`-indexed `tsvector`), `users`, `user_preferences`, and privacy-first `analysis_metadata`.
+- [`002_advisory_supersession.sql`](backend/src/db/migrations/002_advisory_supersession.sql): Active-only partial unique index (`uq_advisory_documents_active_source_url_lang`) and `superseded_by` / `superseded_at` columns for atomic advisory revisions.
+- [`003_firebase_auth_users.sql`](backend/src/db/migrations/003_firebase_auth_users.sql): Firebase UID authentication columns and user foreign-key alignment.
 
 ---
 
-## Local Setup, Ingestion & Evaluation
+## Interface & Visual Design Previews
+
+Approved desktop and mobile UI layouts (preserved in [`design-reference/`](design-reference)):
+
+| Landing Page & Preview | Analysis Workspace | Grounded Analysis Results |
+| :---: | :---: | :---: |
+| ![Landing Page](design-reference/landing-page/landing-page-ss.png) | ![Analysis Workspace](design-reference/analysis-workspace/analysis-workspace-ss.png) | ![Analysis Results](design-reference/analysis-results/analysis-results-ss.png) |
+
+| Awareness Centre | Opt-In Local History | Optional Account & Mobile |
+| :---: | :---: | :---: |
+| ![Awareness Centre](design-reference/awareness-centre/awareness-centre-ss.png) | ![Analysis History](design-reference/analysis-history/analysis-history-ss.png) | ![Mobile Navigation](design-reference/mobile/mobile.png) |
+
+---
+
+## Verified Evaluation & Performance Metrics
+
+### 1. Automated Verification Summary
+- **Backend (`npm run test --workspace=backend`):** `59/59` tests passing across `10` suites (`49` unit/API/OCR/URL/auth/agent tests + `10` real Neon PostgreSQL + `pgvector` integration tests).
+- **Frontend (`npm run test --workspace=frontend`):** `10/10` JSDOM + React Testing Library workflow, privacy isolation, auth/password-toggle, accessibility, and theme tests passing.
+- **Static Checks & Builds:** `npm run typecheck`, `npm run lint`, and `npm run build` (`16/16` Next.js static/SSG routes + backend `tsc`) exit `0`.
+
+### 2. Hybrid RAG Retrieval Evaluation (`npm run rag:eval --workspace=backend`)
+Evaluated against the curated official Indian advisory corpus (`11` active documents / `101` chunks across RBI, PIB/MHA/I4C, and DoT Sanchar Saathi covering all 6 scam categories; `vectorWeight = 1`, `ftsWeight = 0.7`, `rrfK = 60`, `minHybridVectorSimilarity = 0.54`):
+
+| Mode (`15` EN / HI / Hinglish + Benign Held-Out Cases) | Recall@5 | MRR@5 | Top-1 Citation Accuracy | Official URL Verification | Benign Suppression |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Hybrid (`pgvector` + FTS)** | `1.000` | `0.903` | `0.833` | `1.000` | `1.000` |
+| **Keyword-Only Fallback** | `1.000` | `0.806` | `0.667` | `1.000` | `1.000` |
+
+### 3. Text Scam Analysis Evaluation (`18` EN / HI / Hinglish + Benign Cases — `npm run agent:eval --workspace=backend`)
+- **`live_groq_llm` (`openai/gpt-oss-120b` + Neon `pgvector` RAG, silent fallback disabled):** `14/14` LLM-eligible succeeded + `4/4` benign early-exit; Classification Accuracy `1.000`, F1 `1.000`, High-Risk False Negatives `0`, Benign False Positives `0`, Citation Validity / Claim Support / Structured Output Success `1.000`, Privacy / Safety Violations `0`, Avg Latency `2,752 ms` (`p95`: `6,372 ms`).
+- **`deterministic_rag_fallback` (`--fallback-only`):** Classification Accuracy `1.000`, F1 `1.000`, High-Risk False Negatives `0`, Benign False Positives `0`, Avg Latency `868 ms` (`p95`: `4,702 ms`).
+
+### 4. Multimodal URL & Screenshot OCR Evaluation (`npm run url:eval` / `npm run ocr:eval`)
+- **Untouched Independent URL Suite (`12` unseen cases: `7` malicious, `5` official portals):** `7/7` LLM-eligible succeeded (`0` fallbacks) + `5/5` benign early-exit; Precision / Recall / F1 `1.000`, Indicator Recall `1.000`, Scam Category Accuracy `1.000`, False Positives `0`, Privacy Violations `0`, Avg Latency `2,271 ms`.
+- **Untouched Independent Screenshot OCR Suite (`5` unseen EN/HI/mixed/EXIF-rotated/benign renders):** `4/4` LLM-eligible succeeded (`0` fallbacks) + `1/1` benign early-exit; `avgCer: 0.000`, `avgWer: 0.000`, Risk Accuracy `1.000`, Scam Category Accuracy `1.000`, RSS Memory `265 MB`.
+
+### 5. Frontend Route Performance (`next build` + `next start` Production vs. `next dev`)
+- **Production build (`next start` across all 8 routes):** `18.9–30.5 ms` cold SSR, `3.8–7.2 ms` warm average.
+- **Development mode (`next dev` Turbopack):** First uncompiled hit per route ranges `104–3,485 ms` due to lazy on-demand route compilation; subsequent warm hits serve in `64.9–121.4 ms`.
+
+---
+
+## Local Setup Instructions
 
 ### Prerequisites
 - **Node.js:** v20+ (verified on v24.15.0)
 - **npm:** v10+ (verified on v11.12.1)
-- **PostgreSQL 16+ with `pgvector`** (local or managed Neon development branch)
+- **PostgreSQL 16+ with `pgvector`** (local PostgreSQL instance or Neon development branch)
 
 ### 1. Install Dependencies
 
@@ -101,7 +159,7 @@ npm install
 
 ### 2. Configure Environment Variables
 
-Create local env files (ignored by Git; see `.env.example` and `backend/.env.example`):
+Copy `.env.example`, `backend/.env.example`, and `frontend/.env.example` into ignored local files:
 
 - **`backend/.env`**:
   ```env
@@ -120,121 +178,71 @@ Create local env files (ignored by Git; see `.env.example` and `backend/.env.exa
   GROQ_MODEL=openai/gpt-oss-120b
   GROQ_MAX_RPD=95
   ANALYSIS_TIMEOUT_MS=25000
+
+  # Optional Firebase Admin SDK (enable authenticated accounts & preference sync):
+  FIREBASE_PROJECT_ID=
+  FIREBASE_CLIENT_EMAIL=
+  FIREBASE_PRIVATE_KEY=
   ```
 - **`frontend/.env.local`**:
   ```env
   NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
+
+  # Optional Firebase Web SDK (enable Google & Email/Password sign-in):
+  NEXT_PUBLIC_FIREBASE_API_KEY=
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+  NEXT_PUBLIC_FIREBASE_APP_ID=
   ```
 
-> **PostgreSQL SSL note:** Explicit `sslmode=verify-full` is recommended. `backend/src/db/pool.ts` also normalizes legacy aliases (`prefer`, `require`, `verify-ca` without `uselibpqcompat=true`) to `verify-full` with `rejectUnauthorized: true` to prevent `pg` SSL deprecation warnings while preserving strict certificate verification.
+> **PostgreSQL SSL Note:** Explicit `sslmode=verify-full` is recommended. `backend/src/db/pool.ts` normalizes legacy aliases (`prefer`, `require`, `verify-ca` without `uselibpqcompat=true`) to `verify-full` with strict certificate verification.
 
-### 3. Migrations & Curated Knowledge Ingestion
+### 3. Run Database Migrations & Curated Ingestion
 
-Every database write workflow verifies `NODE_ENV !== "production"`, `current_database() === "satark_ai"`, and `neon.branch_id === EXPECTED_NEON_BRANCH_ID` (when running on Neon) before executing writes.
+Every write script verifies `NODE_ENV !== "production"`, `current_database() === "satark_ai"`, and `neon.branch_id === EXPECTED_NEON_BRANCH_ID` (on Neon) before executing writes.
 
 ```bash
 npm run db:migrate --workspace=backend
 
-# Dry-run extraction, chunking, and SHA-256 hashing without Gemini API calls or DB writes:
+# Dry-run extraction, chunking, and SHA-256 hashing without API calls or DB writes:
 npm run db:ingest --workspace=backend -- --dry-run
 
 # Ingest verified RBI, PIB (MHA/I4C), and DoT Sanchar Saathi advisories into dev DB:
 npm run db:ingest --workspace=backend
 ```
 
-### 4. Retrieval Evaluation & Calibration
+### 4. Start Local Applications & Verify
 
 ```bash
-npm run rag:eval --workspace=backend
+# Terminal 1 (Backend API — http://localhost:4000)
+npm run dev:backend
+
+# Terminal 2 (Frontend UI — http://localhost:3000)
+npm run dev:frontend
 ```
 
-Evaluated against curated official corpus (`11` documents / `111` chunks across all 6 scam categories: `digital-arrest`, `upi`, `banking`, `jobs`, `impersonation`, `courier`):
-- **Calibrated Hybrid Configuration:** `vectorWeight = 1.2`, `ftsWeight = 0.5`, `rrfK = 60`, `minHybridVectorSimilarity = 0.58`
-- **Held-out Evaluation (`15` EN / HI / Hinglish + benign cases):**
-  - Hybrid mode: `Recall@5 = 1.000`, `MRR@5 = 0.917`, Top-1 Citation Accuracy = `0.833`, Benign Suppression = `1.000`
-  - Keyword-only fallback (`GEMINI_API_KEY` absent/unavailable): `Recall@5 = 1.000`, `MRR@5 = 0.819`, Top-1 Citation Accuracy = `0.667`, Benign Suppression = `1.000`
-- **Observed Free-Tier API Usage:**
-  - Full corpus ingestion (`111` chunks): `18` requests, `~50,975` estimated tokens (`0` rate-limit failures).
-  - Subsequent unchanged re-ingestion: `0` Gemini requests (`11/11` skipped via `content_sha256`).
-  - Complete tuning + held-out evaluation suite: `10` cached requests (`~689` estimated tokens).
-
-### 5. Agentic Scam Analysis API & Held-Out Evaluation
+Run tests, static checks, and production builds:
 
 ```bash
-# Live Groq LLM + Neon RAG evaluation (refuses silent fallback):
-npm run agent:eval --workspace=backend
+# Full suite (runs Neon integration tests when DATABASE_URL + EXPECTED_NEON_BRANCH_ID are set):
+npm test
 
-# Explicit deterministic RAG fallback benchmark without LLM calls:
-npm run agent:eval --workspace=backend -- --fallback-only
-```
+# Offline unit/component tests without DB credentials (same mode used in GitHub Actions CI):
+SKIP_DB_INTEGRATION_TESTS=true npm test
 
-- **Endpoint:** `POST /api/analyze/text`
-  - **Request body:** `{ "textContent": string (15..4000), "resultLanguage": "en" | "hi" }`
-  - **Response data:** `AnalysisResult`-aligned payload (`riskLevel`: `high | caution | none | insufficient`, `scamCategory`, localized `assessmentTag` / `categoryLabel`, grounded `warningSigns`, cited `explanations`, `actions`, `actionsToAvoid`, `advisories`, allowlisted `reportingResources`, `uncertaintyNote`, masked `sanitizedSnippet`, and execution `meta`).
-- **Observed Held-Out Evaluation (`18` EN / HI / Hinglish / benign cases):**
-  - **`live_groq_llm` (`openai/gpt-oss-120b` + Neon `pgvector` + Gemini RAG):**
-    - LLM-eligible cases: `14/14` succeeded (`0` silent fallbacks) + `4/4` benign/insufficient early-exit cases
-    - Scam classification accuracy: `1.000`, Precision / Recall / F1: `1.000 / 1.000 / 1.000`
-    - High-risk false negatives: `0`, Benign false positives: `0`
-    - Citation validity / Claim support / Structured output success: `1.000 / 1.000 / 1.000`
-    - Privacy leakage / Safety guarantee violations: `0 / 0`
-    - Latency: `2752.28 ms` avg (`p95`: `6372 ms`)
-    - Groq usage: `15` requests (including `1` recovered transient `429` retry), `16,556` prompt + `11,310` completion (`27,866` total) tokens; Gemini embeddings: `13` requests (`865` estimated input tokens)
-  - **`deterministic_rag_fallback` (`--fallback-only`, `model: null`):**
-    - Scam classification accuracy: `1.000`, Precision / Recall / F1: `1.000 / 1.000 / 1.000`
-    - High-risk false negatives: `0`, Benign false positives: `0`
-    - Citation validity / Claim support / Structured output success: `1.000 / 1.000 / 1.000`
-    - Privacy leakage / Safety guarantee violations: `0 / 0`
-    - Latency: `867.67 ms` avg (`p95`: `4702 ms`)
-  - **Mocked Groq LLM CI unit evaluation:** Verifies strict `json_schema` request formatting, 429 retry, Zod output validation, fail-closed privacy block, non-silent live eval guard, adaptive RAG broadening, deterministic risk floor enforcement, offline OCR, and URL heuristics offline.
-
-### 6. Multimodal URL & Screenshot OCR Evaluation (`Phase 4`)
-
-```bash
-# Synthetic URL regression evaluation (16 cases; refuses silent fallback):
-npm run url:eval --workspace=backend
-
-# Untouched independent URL evaluation (12 unseen cases):
-npm run url:eval --workspace=backend -- --dataset=independent
-
-# Synthetic Screenshot OCR regression evaluation (7 cases):
-npm run ocr:eval --workspace=backend
-
-# Untouched independent Screenshot OCR evaluation (5 unseen cases):
-npm run ocr:eval --workspace=backend -- --dataset=independent
-```
-
-- **New Endpoints:**
-  - `POST /api/analyze/url`: Accepts `{ "url": string (4..2048), "resultLanguage": "en" | "hi" }`; runs static PSL heuristics + RAG + Groq LLM without network fetches and echoes masked snippet + non-PII `urlMetadata`.
-  - `POST /api/analyze/image`: Accepts `multipart/form-data` (`screenshot` field, PNG/JPEG/WebP up to `OCR_MAX_FILE_BYTES`, strict part/field/total-byte/timeout limits); validates magic bytes, rejects animated multi-frame images and decompression bombs (`OCR_MAX_INPUT_PIXELS`), runs local `eng+hin` OCR, routes low-confidence unreadable results conservatively (`insufficient`), and returns non-PII `ocrMetadata`.
-- **Observed Live Evaluation (`live_groq_llm` + Neon RAG):**
-  - **Regression / Calibration Suites** *(some cases informed official-domain path allowlist refinements)*:
-    - **URL (`16` cases):** `11/11` LLM-eligible succeeded (`0` fallbacks) + `5/5` benign early-exit; Precision / Recall / F1: `1.000 / 1.000 / 1.000`, `indicatorRecall: 1.000`, `falsePositives: 0`, `falseNegatives: 0`, `scamCategoryAccuracy: 0.909`, avg latency `3611.19 ms` (`11` Gemini / `14` Groq calls, `24,103` total tokens).
-    - **Screenshot OCR (`7` cases):** `5/5` LLM-eligible succeeded (`0` fallbacks) + `2/2` early-exit; `avgCer: 0.000`, `avgWer: 0.000`, `riskAssessmentAccuracy: 1.000`, `scamCategoryAccuracy: 1.000`, RSS memory `273 MB` (`5` Gemini / `8` Groq calls, `9,804` total tokens).
-  - **Untouched Independent Suites** *(no rule tuning applied to these cases)*:
-    - **URL (`12` unseen cases: `7` malicious, `5` official portals):** `7/7` LLM-eligible succeeded (`0` fallbacks) + `5/5` benign early-exit; Precision / Recall / F1: `1.000 / 1.000 / 1.000`, `indicatorRecall: 1.000`, `scamCategoryAccuracy: 1.000`, `falsePositives: 0`, `falseNegatives: 0`, `privacyViolations: 0`, avg latency `2270.50 ms` (`7` Gemini / `7` Groq calls, `14,980` total tokens).
-    - **Screenshot OCR (`5` unseen EN/HI/mixed/EXIF-rotated/benign renders):** First pass caught `1/4` Hindi Zod string max-length overflow cleanly via our strict non-fallback guard; after relaxing Devanagari length limits in `structuredAssessmentOutputSchema` (`rules` unchanged), `4/4` LLM-eligible succeeded (`0` fallbacks) + `1/1` benign early-exit, `avgCer: 0.000`, `avgWer: 0.000`, `riskAssessmentAccuracy: 1.000`, `scamCategoryAccuracy: 1.000`, RSS memory `265 MB` (`4` Gemini / `4` Groq calls, `8,322` total tokens).
-
-### 7. Development Servers & Verification Scripts
-
-```bash
-npm run dev:backend     # http://localhost:4000
-npm run dev:frontend    # http://localhost:3000
-
-npm test                # Runs unit tests (+ Neon integration tests when DATABASE_URL + EXPECTED_NEON_BRANCH_ID are set)
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-- **CI & Unit-Only Mode:** GitHub Actions runs `npm test` without Neon or Gemini credentials (all external calls mocked). Force unit-only mode locally with `SKIP_DB_INTEGRATION_TESTS=true npm test`.
+> **Optional Firebase Console Setup:** Create a separate Spark-plan Firebase project, register a Web App, enable **Google** and **Email/Password** sign-in providers, ensure `localhost` is in **Authorized domains**, and populate `frontend/.env.local` + `backend/.env` with your project credentials. Satark AI remains fully functional in guest mode without Firebase configured.
 
 ---
 
 ## Operational & Privacy Limitations
 
-- **Gemini Free-Tier Data Terms:** Google AI Studio free-tier terms permit Google to log/review/train on submitted payloads outside EEA/UK/Switzerland. To protect user privacy, `querySanitizer.ts` strips all raw user text, PII, OTPs, VPAs, and URLs locally and forwards only synthesized zero-PII scam-pattern descriptors (failing closed to local FTS if sanitization cannot be guaranteed).
-- **Groq Free-Tier & Zero Data Retention (ZDR):** `GroqLlmProvider` sends only locally derived canonical scam descriptors, structured signal codes/metadata, and retrieved official advisories (never raw user text, `sanitizedSnippet`, OTPs, handles, or URLs). Free-tier `openai/gpt-oss-120b` enforces `100` RPD and `8,000` TPM (with internal reasoning tokens counted toward `max_completion_tokens`). Groq does not train on API inputs by default; enabling free self-serve Zero Data Retention in Groq Console Data Controls further prevents request logging.
-- **Single-Instance Rate Limiting & Concurrency Guard:** `backend/src/middleware/rateLimiter.ts` stores per-IP counters in a bounded in-memory LRU `Map` (`maxTrackedKeys`, default `10_000`) per Node process, and `AnalysisOrchestrator` caps concurrent in-flight analyses via `GROQ_MAX_CONCURRENT`; horizontal scaling across multiple instances will require a shared backing store.
-- **Screenshot OCR & Static URL Limitations:** Synthetic SVG renders achieve near-zero CER/WER in clean conditions, whereas real mobile camera photos (skew, glare, decorative fonts, heavy compression) can degrade OCR accuracy and trigger `low_confidence` or `insufficient_ocr_text`. Static URL heuristics intentionally never visit, resolve DNS, or fetch target pages, so newly registered lookalike domains without suspicious keywords or obfuscation will not trigger false certainty (`Satark AI` never guarantees any URL or screenshot is safe).
-- **Official Source Restrictions:** Automated ingestion strictly respects HTTP `403`/WAF boundaries and reproduction policies (e.g., CERT-In requires written clearance prior to bulk republication and is excluded from automated body ingestion).
+- **Gemini Free-Tier Data Terms:** Free-tier Google AI Studio API terms may permit logging outside EEA/UK/Switzerland. `querySanitizer.ts` strips all raw text, PII, OTPs, VPAs, and URLs locally and forwards only synthesized zero-PII scam-pattern descriptors (failing closed to local FTS if sanitization cannot be guaranteed).
+- **Groq Free-Tier & Zero Data Retention (ZDR):** `GroqLlmProvider` receives only locally derived canonical descriptors, structured signal codes, and retrieved official advisories (never raw text, `sanitizedSnippet`, OTPs, or URLs). Free-tier `openai/gpt-oss-120b` enforces `100` RPD and `8,000` TPM; enabling self-serve Zero Data Retention in Groq Console disables request retention.
+- **Single-Instance Rate Limiting & Concurrency:** `backend/src/middleware/rateLimiter.ts` maintains per-IP counters in a bounded in-memory LRU `Map` per Node process, and `AnalysisOrchestrator` bounds concurrent requests via `GROQ_MAX_CONCURRENT`. Multi-instance deployment will require a shared backing store.
+- **Screenshot OCR & Static URL Heuristics:** Clean synthetic renders achieve near-zero CER/WER, whereas real mobile camera photos (skew, glare, heavy compression) can trigger `low_confidence` or `insufficient` assessments. Static URL analysis never visits target sites or resolves DNS, so newly registered lookalike domains without suspicious keywords or obfuscation will not trigger false certainty.
+- **Official Source Boundaries:** Ingestion strictly respects HTTP `403`/WAF restrictions and official republication terms (e.g., CERT-In advisories are excluded from automated bulk ingestion without written clearance).

@@ -61,6 +61,7 @@ export function createAnalyzeController(orchestrator: AnalysisOrchestrator) {
           requestId,
           textContent: body.textContent,
           resultLanguage: body.resultLanguage,
+          userId: req.authAccount?.user.id ?? null,
           signal,
         }),
       );
@@ -73,6 +74,7 @@ export function createAnalyzeController(orchestrator: AnalysisOrchestrator) {
           requestId,
           url: body.url,
           resultLanguage: body.resultLanguage,
+          userId: req.authAccount?.user.id ?? null,
           signal,
         }),
       );
@@ -97,6 +99,7 @@ export function createAnalyzeController(orchestrator: AnalysisOrchestrator) {
           imageBuffer: uploaded.buffer,
           declaredMimeType: uploaded.mimeType,
           resultLanguage,
+          userId: req.authAccount?.user.id ?? null,
           signal,
         }),
       );

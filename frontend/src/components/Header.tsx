@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "./AuthProvider";
 import { usePreferences } from "./PreferencesProvider";
 import { SatarkLogo } from "./SatarkLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function Header() {
-  const pathname = usePathname();
-  const { preferences, t, toggleLanguage } = usePreferences();
+export function HeaderView({ pathname }: { pathname: string }) {
+  const { status, user } = useAuth();
+  const { preferences, t, toggleLanguage, mounted } = usePreferences();
+
+  const isSignedIn = mounted && status === "authenticated" && Boolean(user);
+  const authButtonLabel = isSignedIn
+    ? user?.displayName?.trim().split(/\s+/)[0]?.slice(0, 14) || t.nav.account
+    : t.nav.signIn;
 
   const navItems = [
     { href: "/", label: t.nav.home },
@@ -62,12 +68,23 @@ export function Header() {
 
           <Link
             href="/login"
-            className="whitespace-nowrap hidden sm:inline-flex items-center justify-center min-h-[40px] px-3 lg:px-4 rounded-md bg-secondary-container text-on-secondary-container font-label text-label-md hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="whitespace-nowrap hidden sm:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-4 rounded-md bg-secondary-container text-on-secondary-container font-label text-label-md hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            {t.nav.signIn}
+            {isSignedIn && (
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-safe shrink-0"
+              />
+            )}
+            <span>{authButtonLabel}</span>
           </Link>
         </div>
       </div>
     </header>
   );
+}
+
+export function Header() {
+  const pathname = usePathname();
+  return <HeaderView pathname={pathname} />;
 }

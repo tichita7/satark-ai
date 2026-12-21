@@ -48,7 +48,7 @@ const envSchema = z.object({
   DATABASE_URL: databaseUrlSchema,
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
   DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
-  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5000),
+  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(10_000),
   DB_SSL: booleanFlagSchema,
   EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(4096).default(768),
   GEMINI_API_KEY: optionalNonEmptyString,
@@ -77,6 +77,9 @@ const envSchema = z.object({
   OCR_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60_000).default(15_000),
   OCR_MAX_WORKERS: z.coerce.number().int().min(1).max(4).default(2),
   OCR_MIN_CONFIDENCE: z.coerce.number().min(0).max(100).default(35),
+  FIREBASE_PROJECT_ID: optionalNonEmptyString,
+  FIREBASE_CLIENT_EMAIL: optionalNonEmptyString,
+  FIREBASE_PRIVATE_KEY: optionalNonEmptyString,
 });
 
 export interface AppConfig {
@@ -115,6 +118,9 @@ export interface AppConfig {
   ocrTimeoutMs: number;
   ocrMaxWorkers: number;
   ocrMinConfidence: number;
+  firebaseProjectId: string | undefined;
+  firebaseClientEmail: string | undefined;
+  firebasePrivateKey: string | undefined;
 }
 
 export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig {
@@ -168,6 +174,9 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): AppConfig 
     ocrTimeoutMs: parsed.data.OCR_TIMEOUT_MS,
     ocrMaxWorkers: parsed.data.OCR_MAX_WORKERS,
     ocrMinConfidence: parsed.data.OCR_MIN_CONFIDENCE,
+    firebaseProjectId: parsed.data.FIREBASE_PROJECT_ID,
+    firebaseClientEmail: parsed.data.FIREBASE_CLIENT_EMAIL,
+    firebasePrivateKey: parsed.data.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
   };
 }
 

@@ -110,6 +110,17 @@ export function VisibilityIcon({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
+export function VisibilityOffIcon({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.7 5.1A10.9 10.9 0 0 1 12 5c6.2 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3" />
+      <path d="M6.6 6.6A16.5 16.5 0 0 0 2 12s3.8 7 10 7c1.6 0 3.1-.4 4.4-1" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+      <path d="M2 2l20 20" />
+    </svg>
+  );
+}
+
 export function TranslateIcon({ className = "w-[18px] h-[18px]" }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -483,11 +494,19 @@ export function WarningSignIcon({
     case "videocam_off":
       return <VideocamOffIcon className={className} />;
     case "badge":
+    case "password":
       return <BadgeIcon className={className} />;
     case "link":
+    case "link_off":
+    case "domain_verification_off":
       return <LinkIcon className={className} />;
     case "payments":
+    case "qr_code_scanner":
       return <QrCodeScannerIcon className={className} />;
+    case "gavel":
+      return <GavelIcon className={className} />;
+    case "person_alert":
+      return <PersonAlertIcon className={className} />;
     default:
       return <ErrorIcon className={className} />;
   }

@@ -17,6 +17,7 @@ export interface RetrievedAdvisoryChunk {
   sourceOfficialUrl: string;
   publishedAt: string | null;
   lastVerifiedAt: string;
+  documentSummary?: string | null;
   chunkText: string;
   score: number;
   vectorSimilarity: number;

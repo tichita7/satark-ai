@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { ArrowForwardIcon } from "@/components/Icons";
 import { usePreferences } from "@/components/PreferencesProvider";
-import { useTheme } from "@/components/ThemeProvider";
+import { useTheme, type Theme } from "@/components/ThemeProvider";
 import type { Language } from "@/types/analysis";
 
 export default function SettingsPage() {
+  const { status, user, syncBackendPreferences } = useAuth();
   const { theme, mounted: themeMounted, setTheme } = useTheme();
   const {
     preferences,
     t,
+    mounted: prefsMounted,
     setLanguage,
     setLargerText,
     setAutoPlayVoice,
@@ -24,9 +27,20 @@ export default function SettingsPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletedBanner, setDeletedBanner] = useState(false);
 
+  function handleThemeChange(nextTheme: Theme) {
+    setTheme(nextTheme);
+    void syncBackendPreferences({ preferredTheme: nextTheme });
+  }
+
   function handleConfirmDelete() {
     deleteAllSavedData();
     setTheme("light");
+    void syncBackendPreferences({
+      preferredTheme: "light",
+      preferredLanguage: "en",
+      largerReadingText: false,
+      autoPlayVoice: false,
+    });
     setConfirmDeleteOpen(false);
     setDeletedBanner(true);
   }
@@ -101,7 +115,7 @@ export default function SettingsPage() {
             <button
               type="button"
               aria-pressed={activeTheme === "light"}
-              onClick={() => setTheme("light")}
+              onClick={() => handleThemeChange("light")}
               className={`min-h-[40px] px-4 rounded-sm font-label text-label-md transition-colors duration-state-change cursor-pointer ${
                 activeTheme === "light"
                   ? "bg-surface-card text-primary"
@@ -113,7 +127,7 @@ export default function SettingsPage() {
             <button
               type="button"
               aria-pressed={activeTheme === "dark"}
-              onClick={() => setTheme("dark")}
+              onClick={() => handleThemeChange("dark")}
               className={`min-h-[40px] px-4 rounded-sm font-label text-label-md transition-colors duration-state-change cursor-pointer ${
                 activeTheme === "dark"
                   ? "bg-surface-container-high text-primary"
@@ -257,6 +271,36 @@ export default function SettingsPage() {
             </div>
           </div>
         )}
+      </section>
+
+      {/* Account & Preference Sync Status */}
+      <section className="rounded-lg border border-outline-variant bg-surface-card dark:bg-surface-container-low p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-headline text-headline-sm text-on-surface">
+            {t.settings.accountHeading}
+          </h2>
+          <p className="font-title text-title-md text-on-surface">
+            {prefsMounted && status === "authenticated" && user
+              ? `${t.settings.signedInStatusTitle}: ${user.displayName || user.email}`
+              : t.settings.guestStatusTitle}
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            {prefsMounted && status === "authenticated" && user
+              ? t.settings.signedInStatusDesc
+              : t.settings.guestStatusDesc}
+          </p>
+        </div>
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-md border border-outline-variant bg-surface-container-low dark:bg-surface-container text-primary font-label text-label-md hover:border-primary transition-colors duration-state-change self-start sm:self-auto shrink-0"
+        >
+          <span>
+            {prefsMounted && status === "authenticated" && user
+              ? t.settings.manageAccountBtn
+              : t.settings.signInSyncBtn}
+          </span>
+          <ArrowForwardIcon className="w-4 h-4" />
+        </Link>
       </section>
     </div>
   );
