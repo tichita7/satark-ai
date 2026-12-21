@@ -89,6 +89,8 @@ export interface TranslationDictionary {
     urlHint: string;
     loadingTitle: string;
     loadingBody: string;
+    wakingTitle: string;
+    wakingBody: string;
     emptyTitle: string;
     emptyBody: string;
     errorTitle: string;
@@ -414,6 +416,9 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       loadingTitle: "Checking message patterns...",
       loadingBody:
         "Comparing urgency cues, sender claims, and known fraud advisories.",
+      wakingTitle: "Waking up the analysis server...",
+      wakingBody:
+        "Our free-tier server sleeps when idle. This first check can take up to 45 seconds—thank you for your patience.",
       emptyTitle: "Nothing entered yet",
       emptyBody:
         "Paste a message, upload a screenshot, or pick one of the illustrative examples on the right.",
@@ -781,6 +786,9 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       loadingTitle: "संदेश पैटर्न की जांच हो रही है...",
       loadingBody:
         "तात्कालिकता के संकेतों, प्रेषक के दावों और ज्ञात धोखाधड़ी सलाह की तुलना की जा रही है।",
+      wakingTitle: "विश्लेषण सर्वर शुरू हो रहा है...",
+      wakingBody:
+        "निष्क्रिय रहने पर मुफ़्त-टियर सर्वर स्लीप मोड में चला जाता है। पहली जांच में लगभग 45 सेकंड तक लग सकते हैं—धैर्य के लिए धन्यवाद।",
       emptyTitle: "अभी कुछ दर्ज नहीं किया गया",
       emptyBody:
         "कोई संदेश पेस्ट करें, स्क्रीनशॉट अपलोड करें, या दाईं ओर से एक उदाहरण चुनें।",

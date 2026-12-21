@@ -34,7 +34,9 @@ import {
 import {
   AnalysisApiError,
   apiSyncAuthSession,
+  ensureBackendAwake,
   fixtureToLiveResult,
+  resetBackendWakeStateForTests,
   safeExternalHref,
   sanitizeSnippet,
   submitAnalysisRequest,
@@ -963,5 +965,86 @@ describe("Phase 5 Frontend Components, Workflows, Privacy, Auth & Accessibility"
     assert.ok(homeSource.includes("satark-animate-enter"));
     assert.ok(homeSource.includes("satark-stagger-1"));
     assert.ok(homeSource.includes("satark-icon-settle"));
+  });
+
+  it("recovers cleanly from Render cold-start 502s using bounded health retries without duplicating analysis calls", async () => {
+    resetBackendWakeStateForTests();
+    let healthCalls = 0;
+    let analyzePostCalls = 0;
+    let wakingNotified = 0;
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/health")) {
+        healthCalls += 1;
+        if (healthCalls < 3) {
+          // Simulate Render sleeping proxy 502 HTML page before backend wakes up
+          return new Response("<html>Bad Gateway</html>", {
+            status: 502,
+            headers: { "Content-Type": "text/html" },
+          });
+        }
+        return new Response(JSON.stringify({ status: "ok" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (url.endsWith("/api/analyze/text")) {
+        analyzePostCalls += 1;
+        return new Response(JSON.stringify({ status: "ok", analysis: SAMPLE_LIVE_RESPONSE }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as typeof fetch;
+
+    await ensureBackendAwake({
+      forcePreflight: true,
+      retryDelayMs: 5,
+      onWakingUp: () => {
+        wakingNotified += 1;
+      },
+    });
+    assert.equal(healthCalls, 3);
+    assert.equal(wakingNotified, 1);
+
+    const res = await submitAnalysisRequest(
+      { mode: "text", textContent: "CBI officer digital arrest Skype demand", resultLanguage: "en" },
+      { forcePreflight: true },
+    );
+    assert.equal(res.riskLevel, "high");
+    // Health cache skips extra probe & POST /api/analyze/text fires exactly once
+    assert.equal(healthCalls, 3);
+    assert.equal(analyzePostCalls, 1);
+
+    // When backend remains unreachable during wake-up, reject cleanly with zero POST analysis calls
+    resetBackendWakeStateForTests();
+    healthCalls = 0;
+    analyzePostCalls = 0;
+    globalThis.fetch = (async () =>
+      new Response("Service waking", { status: 503, headers: { "Content-Type": "text/html" } })) as typeof fetch;
+
+    await assert.rejects(
+      () =>
+        submitAnalysisRequest(
+          { mode: "text", textContent: "CBI officer digital arrest Skype demand", resultLanguage: "en" },
+          { forcePreflight: true, wakeRetryDelayMs: 5, timeoutMs: 100 },
+        ),
+      (err: unknown) =>
+        err instanceof AnalysisApiError &&
+        err.code === "SERVER_WAKING_TIMEOUT" &&
+        err.retryable === true,
+    );
+    assert.equal(analyzePostCalls, 0);
+
+    // Cancellation during wake-up stops immediately with REQUEST_CANCELLED
+    resetBackendWakeStateForTests();
+    const abortCtrl = new AbortController();
+    abortCtrl.abort();
+    await assert.rejects(
+      () => ensureBackendAwake({ forcePreflight: true, signal: abortCtrl.signal }),
+      (err: unknown) => err instanceof AnalysisApiError && err.isAborted === true,
+    );
   });
 });

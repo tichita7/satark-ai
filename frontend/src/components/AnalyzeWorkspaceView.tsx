@@ -54,6 +54,7 @@ export function AnalyzeWorkspaceView({
   const [screenshotFile, setScreenshotFile] = useState<File | undefined>(undefined);
   const [resultLangOverride, setResultLangOverride] = useState<Language | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState>({ kind: "idle" });
+  const [wakingUp, setWakingUp] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const inFlightRef = useRef(false);
@@ -156,6 +157,7 @@ export function AnalyzeWorkspaceView({
     const controller = new AbortController();
     abortControllerRef.current = controller;
     inFlightRef.current = true;
+    setWakingUp(false);
     setFeedback({ kind: "loading" });
 
     try {
@@ -167,6 +169,7 @@ export function AnalyzeWorkspaceView({
       const liveResult = await submitAnalysisRequest(request, {
         idToken,
         signal: controller.signal,
+        onWakingUp: () => setWakingUp(true),
       });
 
       if (sessionKeyRef.current !== submissionSessionKey) {
@@ -202,6 +205,7 @@ export function AnalyzeWorkspaceView({
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
       }
+      setWakingUp(false);
       inFlightRef.current = false;
     }
   }
@@ -444,12 +448,12 @@ export function AnalyzeWorkspaceView({
             >
               <div className="flex items-center gap-4">
                 <SpinnerIcon className="w-6 h-6 text-primary animate-spin shrink-0" />
-                <div className="flex flex-col gap-1">
+                <div aria-live="polite" className="flex flex-col gap-1">
                   <span className="font-title text-title-md text-on-surface">
-                    {t.analyze.loadingTitle}
+                    {wakingUp ? t.analyze.wakingTitle : t.analyze.loadingTitle}
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant">
-                    {t.analyze.loadingBody}
+                    {wakingUp ? t.analyze.wakingBody : t.analyze.loadingBody}
                   </span>
                 </div>
               </div>

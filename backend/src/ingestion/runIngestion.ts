@@ -1,19 +1,22 @@
-import path from "node:path";
 import { GeminiEmbeddingProvider } from "../ai/geminiEmbeddingProvider";
 import { env } from "../config/env";
-import { runMigrations } from "../db/migrator";
+import { resolveMigrationsDir, runMigrations } from "../db/migrator";
 import { createDatabaseClient } from "../db/pool";
 import { verifyDatabaseWriteTarget } from "../db/safetyGuard";
 import { createLogger } from "../utils/logger";
 import { runCuratedIngestion } from "./ingestService";
 
-function parseCliArgs(argv: readonly string[]): {
+export interface IngestionCliOptions {
   dryRun: boolean;
+  allowProduction: boolean;
   limit?: number;
   sourceCode?: string;
   scamCategory?: string;
-} {
+}
+
+export function parseIngestionCliArgs(argv: readonly string[]): IngestionCliOptions {
   let dryRun = false;
+  let allowProduction = false;
   let limit: number | undefined;
   let sourceCode: string | undefined;
   let scamCategory: string | undefined;
@@ -21,6 +24,8 @@ function parseCliArgs(argv: readonly string[]): {
   for (const arg of argv) {
     if (arg === "--dry-run") {
       dryRun = true;
+    } else if (arg === "--allow-production") {
+      allowProduction = true;
     } else if (arg.startsWith("--limit=")) {
       const parsed = Number(arg.slice("--limit=".length));
       if (Number.isInteger(parsed) && parsed > 0) {
@@ -33,12 +38,12 @@ function parseCliArgs(argv: readonly string[]): {
     }
   }
 
-  return { dryRun, limit, sourceCode, scamCategory };
+  return { dryRun, allowProduction, limit, sourceCode, scamCategory };
 }
 
 async function main(): Promise<void> {
   const logger = createLogger(env.logLevel);
-  const cli = parseCliArgs(process.argv.slice(2));
+  const cli = parseIngestionCliArgs(process.argv.slice(2));
   const db = createDatabaseClient(env, logger);
 
   try {
@@ -48,14 +53,16 @@ async function main(): Promise<void> {
         databaseUrl: env.databaseUrl,
         expectedDatabaseName: process.env.EXPECTED_TEST_DATABASE,
         expectedNeonBranchId: process.env.EXPECTED_NEON_BRANCH_ID,
+        allowProduction: cli.allowProduction,
       });
       logger.info("ingestion_target_verified", {
         database: target.databaseName,
         neonBranchVerified: target.neonBranchId !== null,
+        allowProduction: cli.allowProduction,
       });
 
       // Ensure latest schema migrations are applied before ingesting
-      const migrationsDir = path.resolve(__dirname, "../db/migrations");
+      const migrationsDir = resolveMigrationsDir(__dirname);
       await runMigrations(db, migrationsDir, env.embeddingDimensions, logger);
     }
 
@@ -102,12 +109,14 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
-  console.error(
-    JSON.stringify({
-      level: "error",
-      message: err instanceof Error ? err.message : "Ingestion workflow failed",
-    }),
-  );
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        message: err instanceof Error ? err.message : "Ingestion workflow failed",
+      }),
+    );
+    process.exit(1);
+  });
+}

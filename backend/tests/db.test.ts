@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
   loadMigrationsFromDir,
   prepareMigrationSql,
+  resolveMigrationsDir,
   runMigrations,
 } from "../src/db/migrator";
 import {
@@ -14,7 +16,9 @@ import {
   type PoolLike,
   type QueryExecutor,
 } from "../src/db/pool";
+import { assertSafeDatabaseTarget } from "../src/db/safetyGuard";
 import { formatVectorLiteral } from "../src/db/vector";
+import { parseIngestionCliArgs } from "../src/ingestion/runIngestion";
 import { PostgresAdvisoryRepository } from "../src/repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "../src/repositories/analysisMetadataRepository";
 import {
@@ -335,6 +339,72 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
         actualNeonBranchId: null,
         expectedNeonBranchId: undefined,
       }),
+    );
+  });
+
+  it("enforces explicit --allow-production opt-in for ingestion and resolves migrations across src/dist", () => {
+    const defaultCli = parseIngestionCliArgs(["--source=rbi", "--limit=2"]);
+    assert.equal(defaultCli.allowProduction, false);
+    assert.equal(defaultCli.dryRun, false);
+    assert.equal(defaultCli.sourceCode, "rbi");
+    assert.equal(defaultCli.limit, 2);
+
+    const prodCli = parseIngestionCliArgs(["--allow-production", "--category=upi"]);
+    assert.equal(prodCli.allowProduction, true);
+    assert.equal(prodCli.scamCategory, "upi");
+
+    // Without allowProduction: true, production DB writes remain blocked
+    assert.throws(
+      () =>
+        assertSafeDatabaseTarget({
+          nodeEnv: "production",
+          databaseUrl: "postgresql://u:p@ep-prod-pooler.neon.tech:5432/satark_ai?sslmode=verify-full",
+          actualDatabaseName: "satark_ai",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: "br-prod-999",
+          expectedNeonBranchId: "br-prod-999",
+          allowProduction: false,
+        }),
+      /NODE_ENV=production/,
+    );
+
+    // Even with --allow-production, branch & DB mismatches must fail
+    assert.throws(
+      () =>
+        assertSafeDatabaseTarget({
+          nodeEnv: "production",
+          databaseUrl: "postgresql://u:p@ep-prod-pooler.neon.tech:5432/satark_ai?sslmode=verify-full",
+          actualDatabaseName: "satark_ai",
+          expectedDatabaseName: "satark_ai",
+          actualNeonBranchId: "br-other-111",
+          expectedNeonBranchId: "br-prod-999",
+          allowProduction: true,
+        }),
+      /branch identity mismatch/i,
+    );
+
+    // With explicit allowProduction: true AND verified DB/branch, write proceeds
+    assert.doesNotThrow(() =>
+      assertSafeDatabaseTarget({
+        nodeEnv: "production",
+        databaseUrl: "postgresql://u:p@ep-prod-pooler.neon.tech:5432/satark_ai?sslmode=verify-full",
+        actualDatabaseName: "satark_ai",
+        expectedDatabaseName: "satark_ai",
+        actualNeonBranchId: "br-prod-999",
+        expectedNeonBranchId: "br-prod-999",
+        allowProduction: true,
+      }),
+    );
+
+    // resolveMigrationsDir locates SQL migrations from both source and compiled dist locations
+    const fromDbSrc = resolveMigrationsDir(path.resolve(__dirname, "../src/db"));
+    const fromSimulatedDistIngestion = resolveMigrationsDir(
+      path.resolve(__dirname, "../dist/ingestion"),
+    );
+    assert.equal(fs.existsSync(path.join(fromDbSrc, "001_initial_schema.sql")), true);
+    assert.equal(
+      fs.existsSync(path.join(fromSimulatedDistIngestion, "001_initial_schema.sql")),
+      true,
     );
   });
 });
