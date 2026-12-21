@@ -88,6 +88,7 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
     assert.deepEqual(firstRun.applied, [
       "001_initial_schema.sql",
       "002_advisory_supersession.sql",
+      "003_firebase_auth_users.sql",
     ]);
     assert.deepEqual(firstRun.skipped, []);
     assert.ok(executedQueries.some((q) => q.includes("pg_advisory_xact_lock")));
@@ -102,6 +103,7 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
     assert.deepEqual(secondRun.skipped, [
       "001_initial_schema.sql",
       "002_advisory_supersession.sql",
+      "003_firebase_auth_users.sql",
     ]);
 
     // Tampered checksum should fail fast

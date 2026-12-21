@@ -24,8 +24,12 @@ export interface GroundedAdvisoryCitation {
   externalRef: string | null;
   sourceCode: string;
   sourceName: LocalizedText;
+  documentTitle?: string;
+  publishedAt?: string | null;
+  publishedDateLabel?: LocalizedText | null;
   badgeText: LocalizedText;
   summary: string;
+  supportExplanation?: LocalizedText;
   url: string;
   linkLabel: LocalizedText;
 }
@@ -121,8 +125,27 @@ export function maxRiskSeverity(a: LlmRiskLevel, b: LlmRiskLevel): LlmRiskLevel 
   return RISK_ORDER[a] >= RISK_ORDER[b] ? a : b;
 }
 
+const OFFICIAL_RESOURCE_MISINFO_REGEX =
+  /(?:\b(?:fake|scam|fraud(?:ulent)?|suspicious|bogus|malicious|phishing|unverified|spoo?f(?:ed)?|do\s+not\s+call|don't\s+call|avoid\s+(?:calling|visiting))\b[^.!?।]{0,65}\b(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)\b|\b(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)\b[^.!?।]{0,65}\b(?:fake|scam|fraud(?:ulent)?|suspicious|bogus|malicious|phishing|unverified|spoo?f(?:ed)?)\b|(?:नकली|फ़र्ज़ी|फर्जी|धोखाधड़ी|संदिग्ध|कॉल\s*न\s*करें)[^.!?।]{0,65}(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)|(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)[^.!?।]{0,65}(?:नकली|फ़र्ज़ी|फर्जी|धोखाधड़ी|संदिग्ध))/i;
+
+const SAFE_HELPLINE_NEGATION_REGEX =
+  /\b(?:not\s+fake|genuine|official|authentic|verified)\b|आधिकारिक|सत्यापित|असली/i;
+
+export function containsOfficialResourceMisinformation(text: string): boolean {
+  const match = OFFICIAL_RESOURCE_MISINFO_REGEX.exec(text);
+  if (!match) {
+    return false;
+  }
+  const windowStart = Math.max(0, match.index - 24);
+  const windowEnd = Math.min(text.length, match.index + match[0].length + 24);
+  const excerpt = text.slice(windowStart, windowEnd);
+  return !SAFE_HELPLINE_NEGATION_REGEX.test(excerpt);
+}
+
 export function scrubUnsafeClaims(text: string, lang: "en" | "hi"): string {
-  const withoutUrls = text.replace(INLINE_URL_REGEX, "[verified portal below]");
+  const replacementLabel =
+    lang === "hi" ? "नीचे दिया गया आधिकारिक पोर्टल" : "the official portal listed below";
+  const withoutUrls = text.replace(INLINE_URL_REGEX, replacementLabel);
   return withoutUrls.replace(FORBIDDEN_GUARANTEE_REGEX, (match, _p1, offset: number, full: string) => {
     if (isNegatedSafetyMatch(full, offset, match.length)) {
       return match;
@@ -133,9 +156,144 @@ export function scrubUnsafeClaims(text: string, lang: "en" | "hi"): string {
   });
 }
 
+function formatPublishedDateLabel(publishedAt: string | null): LocalizedText | null {
+  if (!publishedAt) {
+    return null;
+  }
+  const date = new Date(publishedAt);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const enDate = date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const hiDate = date.toLocaleDateString("hi-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return {
+    en: `Published ${enDate}`,
+    hi: `प्रकाशित ${hiDate}`,
+  };
+}
+
+function isNoisyExtractionText(text: string): boolean {
+  if (!text) return true;
+  if (/Skip to main content|Table of Contents|Subject Page No|Posted On:|RK\/VV\/|Press Releases \(\d+/i.test(text)) {
+    return true;
+  }
+  // Legacy non-Unicode Devanagari PDF font artifacts (broken halant/matra spacing)
+  if (/\u093F\u0938\u094D\s+\u0924\u0941|\u0915\u093E\u0930\u094D\u0923|\u0926\u0942\s+\u0930\u0938\u0902\u091A\u093E\u0930/.test(text)) {
+    return true;
+  }
+  // Visual poster fragments with excessive uppercase words or underscores
+  const alphaWords = text.split(/\s+/).filter(Boolean);
+  const uppercaseWords = alphaWords.filter((w) => w.length >= 3 && w === w.toUpperCase() && /[A-Z]/.test(w));
+  return alphaWords.length >= 6 && uppercaseWords.length / alphaWords.length > 0.45;
+}
+
+function extractCleanSentenceExcerpt(rawChunk: string, maxChars = 280): string | null {
+  const cleaned = rawChunk
+    .replace(/--\s*\d+\s+of\s+\d+\s*--/gi, " ")
+    .replace(/_{3,}|\*{4,}/g, " ")
+    .replace(/^[.,;:!?\s]+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned || isNoisyExtractionText(cleaned)) {
+    return null;
+  }
+
+  const sentences = cleaned
+    .split(/(?<=[.!?।])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 35 && !isNoisyExtractionText(s));
+
+  if (sentences.length === 0) {
+    return null;
+  }
+
+  let combined = "";
+  for (const sentence of sentences) {
+    const candidate = combined ? `${combined} ${sentence}` : sentence;
+    if (candidate.length > maxChars) {
+      break;
+    }
+    combined = candidate;
+  }
+
+  if (combined) {
+    return combined;
+  }
+
+  // Single first sentence fits cleanly on word boundary if longer than maxChars
+  const first = sentences[0]!;
+  if (first.length <= maxChars) {
+    return first;
+  }
+  const cut = first.slice(0, maxChars).replace(/\s+\S*$/, "").trim();
+  return cut ? `${cut}…` : null;
+}
+
+function buildSourceGroundedSummary(chunk: RetrievedAdvisoryChunk): string {
+  const docSummary = chunk.documentSummary?.replace(/\s+/g, " ").trim() ?? "";
+  const cleanExcerpt = extractCleanSentenceExcerpt(chunk.chunkText, 240);
+
+  if (docSummary) {
+    if (
+      cleanExcerpt &&
+      docSummary.length < 180 &&
+      !docSummary.toLowerCase().includes(cleanExcerpt.slice(0, 32).toLowerCase()) &&
+      docSummary.length + cleanExcerpt.length + 1 <= 360
+    ) {
+      const normalizedDocSummary = /[.!?।]$/.test(docSummary) ? docSummary : `${docSummary}.`;
+      return `${normalizedDocSummary} ${cleanExcerpt}`;
+    }
+    return /[.!?।]$/.test(docSummary) ? docSummary : `${docSummary}.`;
+  }
+
+  if (cleanExcerpt) {
+    return cleanExcerpt;
+  }
+
+  return `${chunk.documentTitle} — Official advisory published by ${chunk.sourceName}.`;
+}
+
+function buildSupportExplanation(params: {
+  chunk: RetrievedAdvisoryChunk;
+  matchingClaim?: string;
+  finalCategory: ScamCategory | null;
+}): LocalizedText {
+  if (params.matchingClaim) {
+    return {
+      en: params.matchingClaim,
+      hi: params.matchingClaim,
+    };
+  }
+
+  const category = params.finalCategory
+    ? CATEGORY_LABELS[params.finalCategory]
+    : {
+        en: "digital fraud indicators",
+        hi: "डिजिटल धोखाधड़ी संकेतों",
+      };
+
+  return {
+    en: `Supports this assessment with verified ${params.chunk.sourceShortName} guidance addressing ${category.en.toLowerCase()}.`,
+    hi: `${params.chunk.sourceShortName} की सत्यापित सलाह से ${category.hi} से जुड़े संकेतों की पुष्टि होती है।`,
+  };
+}
+
 export function formatGroundedAdvisories(
   chunks: readonly RetrievedAdvisoryChunk[],
   preferredDocIds?: readonly string[],
+  context?: {
+    explanations?: readonly { claim: string; supportingDocumentId: string }[];
+    finalCategory?: ScamCategory | null;
+  },
 ): GroundedAdvisoryCitation[] {
   const preferredSet =
     preferredDocIds && preferredDocIds.length > 0 ? new Set(preferredDocIds) : null;
@@ -145,26 +303,46 @@ export function formatGroundedAdvisories(
     : [];
   const finalChunks = selected.length > 0 ? selected : chunks.slice(0, 3);
 
-  return finalChunks.slice(0, 3).map((chunk) => ({
-    id: chunk.externalRef ?? chunk.documentId,
-    documentId: chunk.documentId,
-    externalRef: chunk.externalRef,
-    sourceCode: chunk.sourceCode,
-    sourceName: {
-      en: chunk.sourceName,
-      hi: chunk.sourceName,
-    },
-    badgeText: {
-      en: `${chunk.sourceShortName} · Verified Advisory`,
-      hi: `${chunk.sourceShortName} · सत्यापित सलाह`,
-    },
-    summary: chunk.chunkText.slice(0, 260).replace(/\s+/g, " ").trim(),
-    url: chunk.officialUrl,
-    linkLabel: {
-      en: `Read official advisory (${chunk.sourceShortName})`,
-      hi: `आधिकारिक सलाह पढ़ें (${chunk.sourceShortName})`,
-    },
-  }));
+  const explanationByDocId = new Map<string, string>();
+  for (const exp of context?.explanations ?? []) {
+    if (!explanationByDocId.has(exp.supportingDocumentId)) {
+      explanationByDocId.set(exp.supportingDocumentId, exp.claim);
+    }
+  }
+
+  return finalChunks.slice(0, 3).map((chunk) => {
+    const publishedLabel = formatPublishedDateLabel(chunk.publishedAt);
+    const matchingClaim = explanationByDocId.get(chunk.documentId);
+
+    return {
+      id: chunk.externalRef ?? chunk.documentId,
+      documentId: chunk.documentId,
+      externalRef: chunk.externalRef,
+      sourceCode: chunk.sourceCode,
+      sourceName: {
+        en: chunk.sourceName,
+        hi: chunk.sourceName,
+      },
+      documentTitle: chunk.documentTitle,
+      publishedAt: chunk.publishedAt,
+      publishedDateLabel: publishedLabel,
+      badgeText: publishedLabel ?? {
+        en: "Official Advisory",
+        hi: "आधिकारिक सलाह",
+      },
+      summary: buildSourceGroundedSummary(chunk),
+      supportExplanation: buildSupportExplanation({
+        chunk,
+        matchingClaim,
+        finalCategory: context?.finalCategory ?? null,
+      }),
+      url: chunk.officialUrl,
+      linkLabel: {
+        en: `Read official advisory (${chunk.sourceShortName})`,
+        hi: `आधिकारिक सलाह पढ़ें (${chunk.sourceShortName})`,
+      },
+    };
+  });
 }
 
 export function buildDeterministicAssessment(params: {
@@ -289,19 +467,78 @@ export function buildDeterministicAssessment(params: {
   }
 
   if (minimumRiskFloor === "none" || minimumRiskFloor === "insufficient") {
+    const isPaymentClaim = Boolean(params.signalsResult.isPaymentNotificationClaim);
+    const isPaymentScreenshot = params.inputMode === "screenshot" && isPaymentClaim;
+
+    if (isPaymentScreenshot) {
+      return {
+        riskLevel: "insufficient",
+        scamCategory: null,
+        headline:
+          lang === "hi"
+            ? "भुगतान सूचना स्क्रीनशॉट की पुष्टि केवल OCR से नहीं हो सकती"
+            : "Payment notification screenshot cannot be verified by OCR alone",
+        summary:
+          lang === "hi"
+            ? `इस स्क्रीनशॉट के पाठ में स्पष्ट धोखाधड़ी के शब्द नहीं मिले। हालांकि OCR केवल चित्र में दिखने वाला टेक्स्ट पढ़ सकता है (स्पष्टता ${params.ocrSummary?.confidence ?? 0}%)—यह प्रमाणित नहीं कर सकता कि बैंक या UPI खाते में वास्तव में पैसे आए हैं।`
+            : `No obvious fraud wording was found in the extracted text, and OCR clarity (${params.ocrSummary?.confidence ?? 0}%) only measures text legibility—not payment authenticity. Screenshots can be altered or staged, so OCR cannot verify real bank or UPI settlement.`,
+        warningSigns: [],
+        explanations: [],
+        immediateActions: [
+          {
+            title:
+              lang === "hi"
+                ? "आधिकारिक बैंक या UPI ऐप में शेष राशि जांचें"
+                : "Verify directly in your official bank or UPI app",
+            description:
+              lang === "hi"
+                ? "सामान सौंपने या किसी 'गलती से भेजे गए पैसे' को वापस करने से पहले अपना बैंक स्टेटमेंट या पासबुक स्वयं खोलकर देखें।"
+                : "Open your official mobile banking app, passbook, or UPI transaction history directly before releasing goods or sending any refund.",
+          },
+          {
+            title:
+              lang === "hi"
+                ? "भुगतान की वास्तविक स्थिति की प्रतीक्षा करें"
+                : "Confirm settled balance before acting",
+            description:
+              lang === "hi"
+                ? "केवल किसी व्यक्ति द्वारा भेजे गए स्क्रीनशॉट या SMS पर भरोसा न करें; बैंक विवरण में वास्तविक क्रेडिट जांचें।"
+                : "Never rely solely on a forwarded notification screenshot—confirm actual cleared funds in your account statement.",
+          },
+        ],
+        actionsToAvoid: [
+          lang === "hi"
+            ? "केवल स्क्रीनशॉट देखकर UPI PIN न डालें, OTP साझा न करें, और तुरंत 'रिफंड' न भेजें।"
+            : "Do not enter your UPI PIN, share OTPs, or transfer money back based solely on a payment screenshot.",
+        ],
+        citedDocumentIds: [],
+        uncertaintyNote:
+          lang === "hi"
+            ? "OCR पठनीयता और भुगतान की वैधता अलग हैं; सतर्क AI स्क्रीनशॉट से लेनदेन के असली होने की पुष्टि नहीं करता।"
+            : "OCR readability is separate from payment authenticity. Satark AI does not classify all payment alerts as scams, nor can it verify bank settlement.",
+      };
+    }
+
+    const isPaymentTextOnly = isPaymentClaim && params.inputMode !== "screenshot";
     return {
-      riskLevel: minimumRiskFloor,
+      riskLevel: isPaymentTextOnly ? "insufficient" : minimumRiskFloor,
       scamCategory: null,
-      headline:
-        minimumRiskFloor === "insufficient"
+      headline: isPaymentTextOnly
+        ? lang === "hi"
+          ? "बिना स्वतंत्र बैंक जांच के भुगतान संदेश की पुष्टि नहीं की जा सकती"
+          : "Standalone payment notification cannot be confirmed without checking your bank app"
+        : minimumRiskFloor === "insufficient"
           ? lang === "hi"
             ? "जोखिम तय करने के लिए पर्याप्त संकेत नहीं मिले"
             : "Not enough context to assess scam risk reliably"
           : lang === "hi"
             ? "सामान्य घोटाला पैटर्न नहीं मिले — फिर भी सावधान रहें"
             : "No common scam warning patterns detected — still verify independently",
-      summary:
-        minimumRiskFloor === "insufficient"
+      summary: isPaymentTextOnly
+        ? lang === "hi"
+          ? "इस भुगतान संदेश में सामान्य धोखाधड़ी के संकेत नहीं मिले, लेकिन केवल टेक्स्ट या सूचना से वास्तविक बैंक क्रेडिट की पुष्टि नहीं होती। आगे बढ़ने से पहले आधिकारिक बैंक या UPI ऐप जांचें।"
+          : "No obvious scam patterns were matched in this payment alert, though plain text notifications alone cannot prove actual bank settlement. Confirm the credit directly inside your official bank or UPI app."
+        : minimumRiskFloor === "insufficient"
           ? lang === "hi"
             ? "दिया गया इनपुट बहुत छोटा या अधूरा है। बिना पूरे संदर्भ के संभावित जोखिम या प्रामाणिकता की पुष्टि नहीं की जा सकती।"
             : "The submitted input has too little context to verify intent. Always treat unexpected requests for money, links, or personal details with caution."
@@ -314,15 +551,28 @@ export function buildDeterministicAssessment(params: {
               : "Local pattern checks did not find strong fraud indicators, though automated checks cannot guarantee that any message or sender is safe or authentic.",
       warningSigns: [],
       explanations: [],
-      immediateActions: [
-        {
-          title: lang === "hi" ? "अलग माध्यम से पुष्टि करें:" : "Verify via an independent channel:",
-          description:
-            lang === "hi"
-              ? "यदि संदेश में पैसे, खाता जानकारी या लिंक की बात है, तो आधिकारिक ऐप या पहले से सेव नंबर से पुष्टि करें।"
-              : "If the sender later asks for money, personal details, or urgent action, verify using a trusted official number.",
-        },
-      ],
+      immediateActions: isPaymentTextOnly
+        ? [
+            {
+              title:
+                lang === "hi"
+                  ? "आधिकारिक बैंक या UPI ऐप से जांचें"
+                  : "Check your official bank or UPI app directly",
+              description:
+                lang === "hi"
+                  ? "लेनदेन की वास्तविक स्थिति की पुष्टि अपने आधिकारिक बैंकिंग ऐप में पासबुक/इतिहास से करें।"
+                  : "Open your bank app or UPI transaction history independently to confirm whether the transaction actually cleared.",
+            },
+          ]
+        : [
+            {
+              title: lang === "hi" ? "अलग माध्यम से पुष्टि करें" : "Verify via an independent channel",
+              description:
+                lang === "hi"
+                  ? "यदि संदेश में पैसे, खाता जानकारी या लिंक की बात है, तो आधिकारिक ऐप या पहले से सेव नंबर से पुष्टि करें।"
+                  : "If the sender later asks for money, personal details, or urgent action, verify using a trusted official number.",
+            },
+          ],
       actionsToAvoid: [
         lang === "hi"
           ? "अनिश्चित स्थिति में OTP, UPI PIN या निजी दस्तावेज़ न भेजें।"
@@ -404,6 +654,71 @@ export function buildDeterministicAssessment(params: {
   };
 }
 
+function isWarningSignGroundedToSignals(params: {
+  sign: StructuredAssessmentOutput["warningSigns"][number];
+  detectedCodes: ReadonlySet<string>;
+  signals: readonly LocalSignalDetectionResult["signals"][number][];
+}): boolean {
+  if (params.detectedCodes.size === 0) {
+    return false;
+  }
+
+  if (params.sign.sourceSignalCode) {
+    if (!params.detectedCodes.has(params.sign.sourceSignalCode)) {
+      return false;
+    }
+  }
+
+  const combined = `${params.sign.title} ${params.sign.description}`;
+  if (
+    /\b(skype|video[\s_-]?call|stay on camera)\b|वीडियो\s*कॉल/i.test(combined) &&
+    !params.detectedCodes.has("video_call_coercion")
+  ) {
+    return false;
+  }
+  if (
+    /\b(fake badge|police uniform|forged id card|forged badge)\b|नकली\s*(बैज|वर्दी|आईडी)/i.test(
+      combined,
+    )
+  ) {
+    return false;
+  }
+  if (
+    /\b(upi[\s_-]?pin|qr\s*(code|scan)|collect\s*request)\b|यूपीआई\s*पिन/i.test(combined) &&
+    !params.detectedCodes.has("upi_pin_for_receipt")
+  ) {
+    return false;
+  }
+  if (
+    /\b(anydesk|teamviewer|quicksupport|screen[\s_-]?shar(?:e|ing)|\.apk)\b|स्क्रीन\s*शेयर/i.test(
+      combined,
+    ) &&
+    !params.detectedCodes.has("remote_access_or_sideloaded_apk") &&
+    !params.detectedCodes.has("url_suspicious_download_apk")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function normalizeActionTitle(rawTitle: string): string {
+  return rawTitle.trim().replace(/[:\s]+$/, "");
+}
+
+function assessmentContainsOfficialMisinfo(assessment: StructuredAssessmentOutput): boolean {
+  const texts: string[] = [
+    assessment.headline,
+    assessment.summary,
+    assessment.uncertaintyNote,
+    ...assessment.warningSigns.flatMap((s) => [s.title, s.description]),
+    ...assessment.explanations.map((e) => e.claim),
+    ...assessment.immediateActions.flatMap((a) => [a.title, a.description]),
+    ...assessment.actionsToAvoid,
+  ];
+  return texts.some((text) => containsOfficialResourceMisinformation(text));
+}
+
 export function finalizeGroundedResponse(params: {
   requestId: string;
   inputMode?: "text" | "screenshot" | "url";
@@ -424,19 +739,38 @@ export function finalizeGroundedResponse(params: {
   const lang = params.resultLanguage;
   const retrievedMap = new Map(params.retrievedChunks.map((c) => [c.documentId, c]));
 
+  let activeAssessment = params.assessment;
+  let effectiveAnalysisMode = params.analysisMode;
+  let effectiveLlmUsed = params.llmUsed;
+  let effectiveModelName = params.modelName;
+
+  // Enforce deterministic safe fallback if LLM output misrepresents official 1930 / gov portals
+  if (params.llmUsed && assessmentContainsOfficialMisinfo(params.assessment)) {
+    activeAssessment = buildDeterministicAssessment({
+      signalsResult: params.signalsResult,
+      retrievedChunks: params.retrievedChunks,
+      resultLanguage: lang,
+      inputMode: params.inputMode,
+      ocrSummary: params.ocrMetadata,
+    });
+    effectiveAnalysisMode = "deterministic_rag_fallback";
+    effectiveLlmUsed = false;
+    effectiveModelName = null;
+  }
+
   // Deterministic warning floor cannot be downgraded by LLM reasoning
   const enforcedRiskLevel = maxRiskSeverity(
     params.signalsResult.minimumRiskFloor,
-    params.assessment.riskLevel,
+    activeAssessment.riskLevel,
   );
 
-  const finalCategory = params.assessment.scamCategory ?? params.signalsResult.primaryCategory;
+  const finalCategory = activeAssessment.scamCategory ?? params.signalsResult.primaryCategory;
 
   // Reject any fabricated document IDs not present in retrievedChunks
-  const verifiedCitedIds = params.assessment.citedDocumentIds.filter((id) =>
+  const verifiedCitedIds = activeAssessment.citedDocumentIds.filter((id) =>
     retrievedMap.has(id),
   );
-  const verifiedExplanations = params.assessment.explanations
+  const verifiedExplanations = activeAssessment.explanations
     .filter((exp) => retrievedMap.has(exp.supportingDocumentId))
     .map((exp) => {
       const chunk = retrievedMap.get(exp.supportingDocumentId)!;
@@ -451,27 +785,59 @@ export function finalizeGroundedResponse(params: {
   const groundedAdvisories =
     params.insufficientEvidence || params.retrievedChunks.length === 0
       ? []
-      : formatGroundedAdvisories(params.retrievedChunks, verifiedCitedIds);
+      : formatGroundedAdvisories(params.retrievedChunks, verifiedCitedIds, {
+          explanations: verifiedExplanations,
+          finalCategory,
+        });
 
   const reportingResources = selectVerifiedReportingResources(finalCategory, enforcedRiskLevel);
 
-  // Merge deterministic high-severity warning signs if LLM omitted them
-  const llmSigns = params.assessment.warningSigns.map((sign, idx) => ({
-    id: `sign-${idx + 1}`,
-    icon: sign.icon,
-    title: scrubUnsafeClaims(sign.title, lang),
-    description: scrubUnsafeClaims(sign.description, lang),
-  }));
+  // Strictly validate LLM warning signs against actually detected signals in user input
+  const detectedCodes = new Set(params.signalsResult.signals.map((s) => s.code));
+  const groundedLlmSigns: Array<{
+    id: string;
+    icon: GroundedAnalysisResponse["warningSigns"][number]["icon"];
+    title: string;
+    description: string;
+  }> = [];
+  const seenCodes = new Set<string>();
+
+  for (let idx = 0; idx < activeAssessment.warningSigns.length; idx += 1) {
+    const sign = activeAssessment.warningSigns[idx]!;
+    if (
+      !isWarningSignGroundedToSignals({
+        sign,
+        detectedCodes,
+        signals: params.signalsResult.signals,
+      })
+    ) {
+      continue;
+    }
+    if (sign.sourceSignalCode) {
+      if (seenCodes.has(sign.sourceSignalCode)) {
+        continue;
+      }
+      seenCodes.add(sign.sourceSignalCode);
+    }
+    groundedLlmSigns.push({
+      id: `sign-${groundedLlmSigns.length + 1}`,
+      icon: sign.icon,
+      title: scrubUnsafeClaims(sign.title, lang),
+      description: scrubUnsafeClaims(sign.description, lang),
+    });
+  }
 
   const finalWarningSigns =
-    llmSigns.length > 0
-      ? llmSigns
-      : params.signalsResult.signals.slice(0, 5).map((s) => ({
-          id: s.id,
-          icon: s.icon,
-          title: s.title[lang],
-          description: s.description[lang],
-        }));
+    detectedCodes.size === 0
+      ? []
+      : groundedLlmSigns.length > 0
+        ? groundedLlmSigns
+        : params.signalsResult.signals.slice(0, 5).map((s) => ({
+            id: s.id,
+            icon: s.icon,
+            title: s.title[lang],
+            description: s.description[lang],
+          }));
 
   return {
     id: params.requestId,
@@ -483,31 +849,31 @@ export function finalizeGroundedResponse(params: {
     scamCategory: finalCategory,
     assessmentTag: RISK_ASSESSMENT_TAGS[enforcedRiskLevel],
     categoryLabel: finalCategory ? CATEGORY_LABELS[finalCategory] : null,
-    headline: scrubUnsafeClaims(params.assessment.headline, lang),
-    summary: scrubUnsafeClaims(params.assessment.summary, lang),
+    headline: scrubUnsafeClaims(activeAssessment.headline, lang),
+    summary: scrubUnsafeClaims(activeAssessment.summary, lang),
     warningSigns: finalWarningSigns,
     explanations: verifiedExplanations,
-    actions: params.assessment.immediateActions.map((act, idx) => ({
+    actions: activeAssessment.immediateActions.map((act, idx) => ({
       id: `action-${idx + 1}`,
-      title: scrubUnsafeClaims(act.title, lang),
-      description: scrubUnsafeClaims(act.description, lang),
+      title: normalizeActionTitle(scrubUnsafeClaims(act.title, lang)),
+      description: scrubUnsafeClaims(act.description, lang).trim(),
     })),
-    actionsToAvoid: params.assessment.actionsToAvoid.map((a) => scrubUnsafeClaims(a, lang)),
+    actionsToAvoid: activeAssessment.actionsToAvoid.map((a) => scrubUnsafeClaims(a, lang)),
     advisories: groundedAdvisories,
     reportingResources,
-    uncertaintyNote: scrubUnsafeClaims(params.assessment.uncertaintyNote, lang),
+    uncertaintyNote: scrubUnsafeClaims(activeAssessment.uncertaintyNote, lang),
     sanitizedSnippet: params.signalsResult.sanitizedSnippet,
     ...(params.ocrMetadata ? { ocrMetadata: params.ocrMetadata } : {}),
     ...(params.urlMetadata ? { urlMetadata: params.urlMetadata } : {}),
     meta: {
-      analysisMode: params.analysisMode,
+      analysisMode: effectiveAnalysisMode,
       retrievalMode: params.retrievalMode,
       deterministicRiskFloor: params.signalsResult.minimumRiskFloor,
       insufficientEvidence: params.insufficientEvidence,
       stepsExecuted: params.stepsExecuted,
       latencyMs: params.latencyMs,
-      llmUsed: params.llmUsed,
-      model: params.modelName,
+      llmUsed: effectiveLlmUsed,
+      model: effectiveModelName,
     },
   };
 }

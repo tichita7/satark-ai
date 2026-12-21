@@ -262,6 +262,7 @@ export class PostgresHybridKnowledgeRetriever implements KnowledgeRetriever {
         sourceOfficialUrl: item.candidate.sourceOfficialUrl,
         publishedAt: item.candidate.publishedAt ? item.candidate.publishedAt.toISOString() : null,
         lastVerifiedAt: item.candidate.lastVerifiedAt.toISOString(),
+        documentSummary: item.candidate.documentSummary ?? null,
         chunkText: item.candidate.chunkText,
         score: Math.round(item.rrfScore * 1_000_000) / 1_000_000,
         vectorSimilarity: Math.round(item.vectorSimilarity * 10_000) / 10_000,

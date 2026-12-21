@@ -542,4 +542,37 @@ describe("Phase 3B RAG unit suite (Gemini embeddings, ingestion, sanitization & 
     assert.equal(benignRes.insufficientEvidence, true);
     assert.equal(benignRes.chunks.length, 0);
   });
+
+  it("extractHtmlText & splitAdvisoryDocumentText deduplicate #PdfDiv print blocks, skip links, and leading chunk periods", async () => {
+    const htmlWithPrintDup = `<html><body>
+      <div id="divLeftMenu"><p>Skip to main content</p><p>Change Language</p></div>
+      <div id="pnlPressRelease">
+        <h1>Digital Arrest Scam Advisory</h1>
+        <p>${"Official agencies do not arrest citizens over WhatsApp or Skype video calls. ".repeat(5)}</p>
+        <div id="PdfDiv">
+          <p>${"Official agencies do not arrest citizens over WhatsApp or Skype video calls. ".repeat(5)}</p>
+        </div>
+      </div>
+    </body></html>`;
+
+    const extracted = await extractAndNormalizeDocument({
+      buffer: Buffer.from(htmlWithPrintDup, "utf8"),
+      contentType: "text/html; charset=utf-8",
+      expectedFormat: "html",
+      fallbackSummary: "Official MHA summary",
+    });
+
+    assert.equal(extracted.normalizedText.includes("Skip to main content"), false);
+    const occurrences = extracted.normalizedText.match(/Official agencies do not arrest citizens/g) ?? [];
+    assert.equal(occurrences.length, 5);
+
+    const chunks = await splitAdvisoryDocumentText(
+      `First sentence completed safely. ${"Second sentence should never start with a leading dot. ".repeat(25)}`,
+      { chunkSize: 320, chunkOverlap: 40 },
+    );
+    assert.ok(chunks.length >= 2);
+    for (const chunk of chunks) {
+      assert.equal(/^[.,;:!?]/.test(chunk.chunkText), false);
+    }
+  });
 });

@@ -25,6 +25,7 @@ export interface LocalSignalDetectionResult {
   primaryCategory: ScamCategory | null;
   minimumRiskFloor: LlmRiskLevel;
   requiresKnowledgeLookup: boolean;
+  isPaymentNotificationClaim?: boolean;
 }
 
 interface SignalRule {
@@ -378,6 +379,20 @@ export function buildSanitizedSnippet(rawText: string, maxLength = 96): string {
   return `${redacted.slice(0, maxLength - 3)}...`;
 }
 
+const PAYMENT_NOTIFICATION_PATTERNS: readonly RegExp[] = [
+  /\b(credited|debited|received|txn|transaction\s*(id|ref)|upi\s*ref|utr|imps|neft|rtgs|avl\s*bal|available\s*balance|a\/c\s*(?:xx|\d+))\b.{0,80}(?:rs\.?|inr|₹|\d+|upi|bank|a\/c)/i,
+  /(?:rs\.?|inr|₹)\s*\d[\d,.]*(?:\s*(?:credited|debited|received|paid|sent|transferred))/i,
+  /(?:बैंक\s*खाता|खाते\s*में\s*(?:जमा|क्रेडिट|डेबिट)|यूपीआई\s*(?:संदर्भ|लेनदेन)|रुपये\s*(?:जमा|प्राप्त))/u,
+];
+
+export function detectPaymentNotificationContext(rawText: string): boolean {
+  const normalized = rawText.normalize("NFC").trim();
+  if (!normalized) {
+    return false;
+  }
+  return PAYMENT_NOTIFICATION_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
 export function detectLocalScamSignals(rawText: string): LocalSignalDetectionResult {
   const nfc = rawText.normalize("NFC").trim();
   const nfkc = rawText.normalize("NFKC").trim();
@@ -432,6 +447,7 @@ export function detectLocalScamSignals(rawText: string): LocalSignalDetectionRes
   }
 
   const requiresKnowledgeLookup = signals.length > 0;
+  const isPaymentNotificationClaim = detectPaymentNotificationContext(nfc);
 
   return {
     inputLanguage: detectInputLanguage(nfc),
@@ -446,5 +462,6 @@ export function detectLocalScamSignals(rawText: string): LocalSignalDetectionRes
     primaryCategory,
     minimumRiskFloor,
     requiresKnowledgeLookup,
+    isPaymentNotificationClaim,
   };
 }

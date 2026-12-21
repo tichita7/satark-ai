@@ -6,6 +6,7 @@ import {
   Spline_Sans_Mono,
 } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
+import { AuthProvider } from "@/components/AuthProvider";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -53,7 +54,7 @@ const initScript = `
     } else {
       document.documentElement.classList.remove('dark');
     }
-    var savedPrefs = localStorage.getItem('satark-preferences-v1');
+    var savedPrefs = localStorage.getItem('satark-preferences-v1:guest');
     if (savedPrefs) {
       var parsed = JSON.parse(savedPrefs);
       if (parsed && parsed.largerText) {
@@ -83,9 +84,11 @@ export default function RootLayout({
       </head>
       <body className="bg-surface text-on-surface font-body antialiased">
         <ThemeProvider>
-          <PreferencesProvider>
-            <AppShell>{children}</AppShell>
-          </PreferencesProvider>
+          <AuthProvider>
+            <PreferencesProvider>
+              <AppShell>{children}</AppShell>
+            </PreferencesProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

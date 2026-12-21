@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { createAnalyzeController } from "../controllers/analyze.controller";
 import { createImageUploadMiddleware } from "../middleware/imageUpload";
 import { validateRequest } from "../middleware/validate";
@@ -11,6 +11,7 @@ import type { AnalysisOrchestrator } from "../services/analysisOrchestrator";
 export interface AnalyzeRouterOptions {
   ocrMaxFileBytes?: number;
   uploadTimeoutMs?: number;
+  optionalAuth?: RequestHandler;
 }
 
 export function createAnalyzeRouter(
@@ -22,20 +23,24 @@ export function createAnalyzeRouter(
   const imageUpload = createImageUploadMiddleware(options.ocrMaxFileBytes ?? 10_485_760, {
     uploadTimeoutMs: options.uploadTimeoutMs,
   });
+  const authMiddleware: RequestHandler =
+    options.optionalAuth ?? ((_req, _res, next) => next());
 
   router.post(
     "/analyze/text",
+    authMiddleware,
     validateRequest({ body: analyzeTextRequestSchema }),
     controller.analyzeText,
   );
 
   router.post(
     "/analyze/url",
+    authMiddleware,
     validateRequest({ body: analyzeUrlRequestSchema }),
     controller.analyzeUrl,
   );
 
-  router.post("/analyze/image", imageUpload, controller.analyzeImage);
+  router.post("/analyze/image", authMiddleware, imageUpload, controller.analyzeImage);
 
   return router;
 }

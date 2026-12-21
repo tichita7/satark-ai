@@ -203,6 +203,10 @@ export function createScamAnalysisWorkflow(
       const signalsResult = detectLocalScamSignals(ocr.extractedText);
 
       const fraudSignalCount = signalsResult.signals.length;
+      if (fraudSignalCount === 0 && signalsResult.isPaymentNotificationClaim) {
+        signalsResult.minimumRiskFloor = "insufficient";
+      }
+
       if (ocr.summary.qualityStatus === "low_confidence") {
         signalsResult.signals.push({
           id: "ocr-low-confidence-notice",
@@ -249,6 +253,9 @@ export function createScamAnalysisWorkflow(
       mode: "text",
     });
     const signalsResult = detectLocalScamSignals(state.rawText);
+    if (signalsResult.signals.length === 0 && signalsResult.isPaymentNotificationClaim) {
+      signalsResult.minimumRiskFloor = "insufficient";
+    }
 
     return {
       stepsExecuted: 1,

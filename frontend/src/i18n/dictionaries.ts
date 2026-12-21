@@ -13,6 +13,7 @@ export interface TranslationDictionary {
     history: string;
     settings: string;
     signIn: string;
+    account: string;
     langToggleLabel: string;
     langAriaLabel: string;
   };
@@ -98,6 +99,10 @@ export interface TranslationDictionary {
     langOptionEn: string;
     langOptionHi: string;
     analyzeBtn: string;
+    cancelBtn: string;
+    retryBtn: string;
+    apiErrorTitle: string;
+    cancelledNotice: string;
     examplesTitle: string;
     examplesSubtitle: string;
     guestTipsTitle: string;
@@ -107,6 +112,7 @@ export interface TranslationDictionary {
     backDesktop: string;
     backMobile: string;
     outcomeHigh: string;
+    outcomeCaution: string;
     outcomeInsufficient: string;
     outcomeNone: string;
     listenDesktop: string;
@@ -116,12 +122,30 @@ export interface TranslationDictionary {
     speechFallbackNotice: string;
     demoNoticeBadge: string;
     demoNoticeText: string;
+    fallbackNoticeBadge: string;
+    fallbackNoticeText: string;
+    historySummaryNoticeBadge: string;
+    historySummaryNoticeText: string;
     categoryPrefix: string;
     warningSignsTitle: string;
     warningSignsMobileTitle: string;
+    explanationsTitle: string;
     advisoriesTitle: string;
+    advisorySupportsLabel: string;
     actionsTitle: string;
     actionsMobileTitle: string;
+    actionsToAvoidTitle: string;
+    ocrTitle: string;
+    ocrConfidenceLabel: string;
+    ocrScriptsLabel: string;
+    ocrLowConfidenceWarning: string;
+    ocrDistinctionNote: string;
+    urlTitle: string;
+    urlSchemeLabel: string;
+    urlSignalCountLabel: string;
+    emptyResultTitle: string;
+    emptyResultBody: string;
+    previewSampleBtn: string;
     reportingTitle: string;
     helplineTitle: string;
     helplineSub: string;
@@ -212,17 +236,29 @@ export interface TranslationDictionary {
     confirmDeleteBtn: string;
     cancelDeleteBtn: string;
     deletedFeedback: string;
+    accountHeading: string;
+    signedInStatusTitle: string;
+    guestStatusTitle: string;
+    signedInStatusDesc: string;
+    guestStatusDesc: string;
+    manageAccountBtn: string;
+    signInSyncBtn: string;
   };
   login: {
     title: string;
     subtitle: string;
     tabSignIn: string;
     tabRegister: string;
+    googleSignInBtn: string;
+    orDivider: string;
     emailPhoneLabel: string;
     emailPhonePlaceholderSignIn: string;
     passwordLabel: string;
     passwordPlaceholderSignIn: string;
     signInSubmit: string;
+    forgotPasswordBtn: string;
+    sendResetBtn: string;
+    resetSentFeedback: string;
     fullNameLabel: string;
     fullNamePlaceholder: string;
     emailPhonePlaceholderReg: string;
@@ -232,6 +268,28 @@ export interface TranslationDictionary {
     guestContinue: string;
     footerSecurityNote: string;
     authUnavailableNotice: string;
+    signedInTitle: string;
+    verifiedBadge: string;
+    unverifiedBadge: string;
+    verifyBannerBody: string;
+    resendVerifyBtn: string;
+    refreshVerifyBtn: string;
+    verifySentFeedback: string;
+    signOutBtn: string;
+    deleteAccountBtn: string;
+    deleteAccountConfirmTitle: string;
+    deleteAccountConfirmBody: string;
+    confirmDeleteAccountBtn: string;
+    cancelDeleteAccountBtn: string;
+    reauthPasswordLabel: string;
+    reauthPasswordPrompt: string;
+    deletedAccountNotice: string;
+    goToAnalyzeBtn: string;
+    emailRequiredError: string;
+    passwordTooShortError: string;
+    separatePasswordNote: string;
+    showPasswordAria: string;
+    hidePasswordAria: string;
   };
 }
 
@@ -249,12 +307,13 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       history: "History",
       settings: "Settings",
       signIn: "Sign in",
+      account: "Account",
       langToggleLabel: "EN | हिंदी",
       langAriaLabel: "Switch language between English and Hindi",
     },
     footer: {
       disclaimerPrefix:
-        "Independent consumer fraud awareness tool. AI assessments are advisory and cannot guarantee safety. For cybercrime emergencies in India, call",
+        "Independent consumer fraud awareness tool. AI assessments are advisory and cannot guarantee safety. To report financial cyber fraud in India, call helpline",
       helplineLabel: "1930",
       orVisit: "or visit",
       awarenessCentre: "Awareness Centre",
@@ -309,7 +368,7 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
         },
         {
           title: "3. Take safe next steps",
-          body: "Follow practical safety actions, listen to the audio summary, or reach official reporting portals like 1930.",
+          body: "Follow practical safety actions, listen to the audio summary, or call the 1930 financial cyber fraud reporting helpline.",
         },
       ],
       privacyTitle: "Privacy & safety controls",
@@ -369,6 +428,10 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       langOptionEn: "English (Simple)",
       langOptionHi: "हिन्दी (Hindi)",
       analyzeBtn: "Analyze message",
+      cancelBtn: "Cancel check",
+      retryBtn: "Try again",
+      apiErrorTitle: "Analysis could not be completed",
+      cancelledNotice: "Analysis request was cancelled.",
       examplesTitle: "Illustrative examples",
       examplesSubtitle:
         "Tap any fictional sample below to load it into the text box.",
@@ -380,6 +443,7 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       backDesktop: "Analyze another message",
       backMobile: "New check",
       outcomeHigh: "High Risk",
+      outcomeCaution: "Caution",
       outcomeInsufficient: "Insufficient Evidence",
       outcomeNone: "No Obvious Warning Signs",
       listenDesktop: "Listen to summary",
@@ -390,16 +454,37 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
         "Voice playback uses your browser's SpeechSynthesis. Hindi voices may fall back to the default system voice if not installed on this device.",
       demoNoticeBadge: "Illustrative Preview",
       demoNoticeText:
-        "Showing an illustrative sample report. Live AI scam analysis and advisory retrieval are not connected yet.",
+        "Showing an illustrative sample report. Submit your own message, screenshot, or link in the workspace for a live security check.",
+      fallbackNoticeBadge: "Pattern + Advisory Assessment",
+      fallbackNoticeText:
+        "Generated using deterministic fraud indicators and retrieved official advisories while the external reasoning model was unavailable.",
+      historySummaryNoticeBadge: "Saved Local Summary",
+      historySummaryNoticeText:
+        "Showing a masked summary saved on this device. Original messages, screenshots, and full URLs are never stored.",
       categoryPrefix: "Category:",
       warningSignsTitle: "Detected warning signs",
       warningSignsMobileTitle: "Warning signs found",
+      explanationsTitle: "Evidence-backed explanations",
       advisoriesTitle: "Supporting evidence & official advisories",
+      advisorySupportsLabel: "How this supports the assessment:",
       actionsTitle: "What you should do now",
       actionsMobileTitle: "What to do now",
+      actionsToAvoidTitle: "Actions to avoid",
+      ocrTitle: "Screenshot text extraction (OCR)",
+      ocrConfidenceLabel: "Readability confidence:",
+      ocrScriptsLabel: "Detected script:",
+      ocrLowConfidenceWarning:
+        "Screenshot text was blurry or low-confidence, so safety cannot be inferred from partial words alone.",
+      urlTitle: "Local URL inspection summary",
+      urlSchemeLabel: "Scheme:",
+      urlSignalCountLabel: "Heuristic indicators:",
+      emptyResultTitle: "No active analysis report",
+      emptyResultBody:
+        "Submit a message, screenshot, or URL in the workspace to view its risk assessment here, or inspect an illustrative sample.",
+      previewSampleBtn: "View sample report",
       reportingTitle: "Official reporting resources (India)",
-      helplineTitle: "National Cybercrime Helpline",
-      helplineSub: "Call immediately if money was sent",
+      helplineTitle: "Financial Cyber Fraud Helpline",
+      helplineSub: "Call 1930 to report financial cyber fraud",
       portalTitle: "Cybercrime Reporting Portal",
       chakshuTitle: "Sanchar Saathi Chakshu",
       disclaimerPrefix: "Important disclaimer:",
@@ -408,7 +493,9 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       mobileDisclaimer:
         "AI analysis is advisory and cannot guarantee whether a message is safe. Always verify with your bank or official source.",
       noSignsEmptyMessage:
-        "No common fraud indicators were matched in this preview fixture, though automated checks can never guarantee safety.",
+        "No common fraud indicators were matched in this input, though automated checks can never guarantee safety.",
+      ocrDistinctionNote:
+        "Note: Text extraction confidence only measures how clearly letters were read from your image. It cannot verify whether a payment alert, receipt, or sender is genuine.",
     },
     awareness: {
       title: "Scam awareness centre",
@@ -505,6 +592,15 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       cancelDeleteBtn: "Cancel",
       deletedFeedback:
         "All saved local history and preferences have been removed.",
+      accountHeading: "Account & preference sync",
+      signedInStatusTitle: "Signed in",
+      guestStatusTitle: "Using Satark AI as guest",
+      signedInStatusDesc:
+        "Language, theme, and accessibility preferences sync to your account. Analysis history always stays local to this browser only.",
+      guestStatusDesc:
+        "No account is required to analyze suspicious messages. Sign in optionally to sync display preferences across devices.",
+      manageAccountBtn: "Manage account",
+      signInSyncBtn: "Sign in",
     },
     login: {
       title: "Optional account sign-in",
@@ -512,14 +608,20 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
         "No account is needed to analyze suspicious messages. Sign in only if you want to sync opt-in preferences across devices.",
       tabSignIn: "Sign in",
       tabRegister: "Create account",
-      emailPhoneLabel: "Email or mobile number",
+      googleSignInBtn: "Continue with Google",
+      orDivider: "or use email and password",
+      emailPhoneLabel: "Email address",
       emailPhonePlaceholderSignIn: "ananya.sharma@example.in",
       passwordLabel: "Password",
       passwordPlaceholderSignIn: "Enter your password",
       signInSubmit: "Sign in to Satark AI",
+      forgotPasswordBtn: "Forgot password?",
+      sendResetBtn: "Send password reset email",
+      resetSentFeedback:
+        "If an account exists for that email, a password reset link has been sent.",
       fullNameLabel: "Full name",
       fullNamePlaceholder: "Rohan Deshmukh",
-      emailPhonePlaceholderReg: "+91 98XXX XXXXX",
+      emailPhonePlaceholderReg: "rohan.deshmukh@example.in",
       createPasswordLabel: "Create password",
       createPasswordPlaceholder: "At least 8 characters",
       registerSubmit: "Create free account",
@@ -527,7 +629,35 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       footerSecurityNote:
         "Satark AI never asks for your bank PIN, OTP, or Aadhaar password.",
       authUnavailableNotice:
-        "Optional account sign-in is not available yet. You can use all guest safety checks and local settings right away without signing in.",
+        "Firebase Authentication environment keys are not configured for this build yet. You can use all guest safety checks and local settings right away.",
+      signedInTitle: "Your Satark AI account",
+      verifiedBadge: "Email verified",
+      unverifiedBadge: "Email not verified yet",
+      verifyBannerBody:
+        "Verify your email address using the link sent to your inbox so your account recovery stays protected.",
+      resendVerifyBtn: "Resend verification email",
+      refreshVerifyBtn: "I verified, refresh",
+      verifySentFeedback:
+        "Verification email sent. Check your inbox and spam folder.",
+      signOutBtn: "Sign out",
+      deleteAccountBtn: "Delete my account",
+      deleteAccountConfirmTitle: "Permanently delete your Satark AI account?",
+      deleteAccountConfirmBody:
+        "This permanently removes your Firebase login identity, server-saved preferences, and this device's saved history for your account. This cannot be undone.",
+      confirmDeleteAccountBtn: "Yes, delete my account",
+      cancelDeleteAccountBtn: "Cancel",
+      reauthPasswordLabel: "Confirm your current password to continue",
+      reauthPasswordPrompt:
+        "For security, re-enter your password to confirm recent authentication before deleting your account.",
+      deletedAccountNotice:
+        "Your Firebase account, server profile, and saved local history for this account have been deleted.",
+      goToAnalyzeBtn: "Open analysis workspace",
+      emailRequiredError: "Please enter a valid email address.",
+      passwordTooShortError: "Password must be at least 6 characters (8+ recommended).",
+      separatePasswordNote:
+        "Your Satark AI email and password are specific to Satark AI and separate from your Google account password.",
+      showPasswordAria: "Show password",
+      hidePasswordAria: "Hide password",
     },
   },
   hi: {
@@ -543,12 +673,13 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       history: "इतिहास",
       settings: "सेटिंग्स",
       signIn: "साइन इन",
+      account: "खाता",
       langToggleLabel: "EN | हिंदी",
       langAriaLabel: "अंग्रेज़ी और हिंदी के बीच भाषा बदलें",
     },
     footer: {
       disclaimerPrefix:
-        "स्वतंत्र उपभोक्ता धोखाधड़ी जागरूकता टूल। AI आकलन केवल सलाहकारी हैं और सुरक्षा की गारंटी नहीं देते। भारत में साइबर अपराध की आपात स्थिति के लिए कॉल करें",
+        "स्वतंत्र उपभोक्ता धोखाधड़ी जागरूकता टूल। AI आकलन केवल सलाहकारी हैं और सुरक्षा की गारंटी नहीं देते। भारत में वित्तीय साइबर धोखाधड़ी की रिपोर्ट करने के लिए आधिकारिक हेल्पलाइन पर कॉल करें",
       helplineLabel: "1930",
       orVisit: "या देखें",
       awarenessCentre: "जागरूकता केंद्र",
@@ -604,7 +735,7 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
         },
         {
           title: "3. सुरक्षित अगले कदम उठाएं",
-          body: "व्यावहारिक सुरक्षा कदम अपनाएं, ऑडियो सारांश सुनें, या 1930 जैसे आधिकारिक पोर्टल पर जाएं।",
+          body: "व्यावहारिक सुरक्षा कदम अपनाएं, ऑडियो सारांश सुनें, या 1930 वित्तीय साइबर धोखाधड़ी रिपोर्टिंग हेल्पलाइन पर कॉल करें।",
         },
       ],
       privacyTitle: "गोपनीयता और सुरक्षा नियंत्रण",
@@ -664,6 +795,10 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       langOptionEn: "English (Simple)",
       langOptionHi: "हिन्दी (Hindi)",
       analyzeBtn: "संदेश जांचें",
+      cancelBtn: "जांच रद्द करें",
+      retryBtn: "पुनः प्रयास करें",
+      apiErrorTitle: "विश्लेषण पूरा नहीं हो सका",
+      cancelledNotice: "विश्लेषण अनुरोध रद्द कर दिया गया।",
       examplesTitle: "उदाहरण संदेश",
       examplesSubtitle:
         "टेक्स्ट बॉक्स में लोड करने के लिए नीचे किसी भी काल्पनिक उदाहरण पर टैप करें।",
@@ -675,6 +810,7 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       backDesktop: "एक और संदेश जांचें",
       backMobile: "नई जांच",
       outcomeHigh: "उच्च जोखिम",
+      outcomeCaution: "सावधानी आवश्यक",
       outcomeInsufficient: "अपर्याप्त प्रमाण",
       outcomeNone: "कोई स्पष्ट चेतावनी संकेत नहीं",
       listenDesktop: "सारांश सुनें",
@@ -685,16 +821,37 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
         "ऑडियो प्लेबैक आपके ब्राउज़र के SpeechSynthesis का उपयोग करता है। यदि इस डिवाइस पर हिंदी आवाज़ उपलब्ध नहीं है, तो डिफ़ॉल्ट सिस्टम आवाज़ उपयोग हो सकती है।",
       demoNoticeBadge: "उदाहरण पूर्वावलोकन",
       demoNoticeText:
-        "यह एक उदाहरण रिपोर्ट है। लाइव AI घोटाला जांच और आधिकारिक सलाह विश्लेषण अभी जुड़ा नहीं है।",
+        "यह एक उदाहरण रिपोर्ट है। लाइव सुरक्षा जांच के लिए कार्यक्षेत्र में अपना संदेश, स्क्रीनशॉट या लिंक सबमिट करें।",
+      fallbackNoticeBadge: "पैटर्न और आधिकारिक सलाह आकलन",
+      fallbackNoticeText:
+        "बाहरी रीज़निंग मॉडल अनुपलब्ध होने के कारण यह आकलन स्थानीय धोखाधड़ी संकेतों और प्राप्त आधिकारिक सलाह के आधार पर तैयार किया गया है।",
+      historySummaryNoticeBadge: "सहेजा गया स्थानीय सारांश",
+      historySummaryNoticeText:
+        "यह इस डिवाइस पर सहेजा गया मास्क किया गया सारांश है। मूल संदेश, स्क्रीनशॉट और पूरे URL कभी सहेजे नहीं जाते।",
       categoryPrefix: "श्रेणी:",
       warningSignsTitle: "पाए गए चेतावनी संकेत",
       warningSignsMobileTitle: "पाए गए चेतावनी संकेत",
+      explanationsTitle: "प्रमाण-आधारित व्याख्या",
       advisoriesTitle: "सहायक प्रमाण और आधिकारिक सलाह",
+      advisorySupportsLabel: "यह आकलन का समर्थन कैसे करता है:",
       actionsTitle: "आपको अभी क्या करना चाहिए",
       actionsMobileTitle: "अभी क्या करें",
+      actionsToAvoidTitle: "इन कार्यों से बचें",
+      ocrTitle: "स्क्रीनशॉट टेक्स्ट निष्कर्षण (OCR)",
+      ocrConfidenceLabel: "पठनीयता विश्वास स्तर:",
+      ocrScriptsLabel: "पहचानी गई लिपि:",
+      ocrLowConfidenceWarning:
+        "स्क्रीनशॉट का टेक्स्ट धुंधला या कम स्पष्ट था, इसलिए आंशिक शब्दों के आधार पर सुरक्षा का निष्कर्ष नहीं निकाला जा सकता।",
+      urlTitle: "स्थानीय URL जांच सारांश",
+      urlSchemeLabel: "स्कीम:",
+      urlSignalCountLabel: "हेयुरिस्टिक संकेत:",
+      emptyResultTitle: "कोई सक्रिय विश्लेषण रिपोर्ट नहीं",
+      emptyResultBody:
+        "जोखिम आकलन देखने के लिए कार्यक्षेत्र में कोई संदेश, स्क्रीनशॉट या लिंक सबमिट करें, या उदाहरण रिपोर्ट देखें।",
+      previewSampleBtn: "उदाहरण रिपोर्ट देखें",
       reportingTitle: "आधिकारिक रिपोर्टिंग संसाधन (भारत)",
-      helplineTitle: "राष्ट्रीय साइबर क्राइम हेल्पलाइन",
-      helplineSub: "पैसे भेजे जाने पर तुरंत कॉल करें",
+      helplineTitle: "वित्तीय साइबर धोखाधड़ी हेल्पलाइन",
+      helplineSub: "वित्तीय साइबर धोखाधड़ी की रिपोर्ट करने के लिए तुरंत कॉल करें",
       portalTitle: "साइबर क्राइम रिपोर्टिंग पोर्टल",
       chakshuTitle: "संचार साथी चक्षु",
       disclaimerPrefix: "महत्वपूर्ण अस्वीकरण:",
@@ -703,7 +860,9 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       mobileDisclaimer:
         "AI विश्लेषण केवल सलाहकारी है और यह गारंटी नहीं दे सकता कि कोई संदेश सुरक्षित है। हमेशा अपने बैंक या आधिकारिक स्रोत से जांच करें।",
       noSignsEmptyMessage:
-        "इस उदाहरण पूर्वावलोकन में कोई आम धोखाधड़ी संकेत नहीं मिला, हालांकि स्वचालित जांच कभी भी सुरक्षा की गारंटी नहीं दे सकती।",
+        "इस इनपुट में कोई आम धोखाधड़ी संकेत नहीं मिला, हालांकि स्वचालित जांच कभी भी सुरक्षा की गारंटी नहीं दे सकती।",
+      ocrDistinctionNote:
+        "नोट: टेक्स्ट निष्कर्षण विश्वास स्तर केवल यह मापता है कि छवि से अक्षर कितनी स्पष्टता से पढ़े गए। यह यह सत्यापित नहीं कर सकता कि कोई भुगतान अलर्ट, रसीद या प्रेषक असली है।",
     },
     awareness: {
       title: "धोखाधड़ी जागरूकता केंद्र",
@@ -800,6 +959,15 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       cancelDeleteBtn: "रद्द करें",
       deletedFeedback:
         "सभी सहेजे गए स्थानीय इतिहास और प्राथमिकताएँ हटा दी गई हैं।",
+      accountHeading: "खाता और प्राथमिकता सिंक",
+      signedInStatusTitle: "साइन इन किया हुआ",
+      guestStatusTitle: "अतिथि के रूप में उपयोग जारी है",
+      signedInStatusDesc:
+        "भाषा, थीम और पठन प्राथमिकताएँ आपके खाते में सिंक होती हैं। विश्लेषण इतिहास हमेशा केवल इस ब्राउज़र में स्थानीय रहता है।",
+      guestStatusDesc:
+        "संदिग्ध संदेश जांचने के लिए खाते की आवश्यकता नहीं है। डिवाइसों में सेटिंग्स सिंक करने के लिए वैकल्पिक साइन-इन चुनें।",
+      manageAccountBtn: "खाता प्रबंधित करें",
+      signInSyncBtn: "साइन इन करें",
     },
     login: {
       title: "वैकल्पिक खाता साइन-इन",
@@ -807,14 +975,20 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
         "संदिग्ध संदेश जांचने के लिए किसी खाते की आवश्यकता नहीं है। केवल तभी साइन इन करें जब आप डिवाइसों में प्राथमिकताएँ सिंक करना चाहें।",
       tabSignIn: "साइन इन",
       tabRegister: "खाता बनाएं",
-      emailPhoneLabel: "ईमेल या मोबाइल नंबर",
+      googleSignInBtn: "Google के साथ जारी रखें",
+      orDivider: "या ईमेल और पासवर्ड का उपयोग करें",
+      emailPhoneLabel: "ईमेल पता",
       emailPhonePlaceholderSignIn: "ananya.sharma@example.in",
       passwordLabel: "पासवर्ड",
       passwordPlaceholderSignIn: "अपना पासवर्ड दर्ज करें",
       signInSubmit: "Satark AI में साइन इन करें",
+      forgotPasswordBtn: "पासवर्ड भूल गए?",
+      sendResetBtn: "पासवर्ड रीसेट ईमेल भेजें",
+      resetSentFeedback:
+        "यदि इस ईमेल का खाता मौजूद है, तो पासवर्ड रीसेट लिंक भेज दिया गया है।",
       fullNameLabel: "पूरा नाम",
       fullNamePlaceholder: "रोहन देशमुख",
-      emailPhonePlaceholderReg: "+91 98XXX XXXXX",
+      emailPhonePlaceholderReg: "rohan.deshmukh@example.in",
       createPasswordLabel: "पासवर्ड बनाएं",
       createPasswordPlaceholder: "कम से कम 8 अक्षर",
       registerSubmit: "मुफ़्त खाता बनाएं",
@@ -822,7 +996,35 @@ export const DICTIONARIES: Record<Language, TranslationDictionary> = {
       footerSecurityNote:
         "Satark AI आपसे कभी भी बैंक PIN, OTP या आधार पासवर्ड नहीं मांगता।",
       authUnavailableNotice:
-        "वैकल्पिक खाता साइन-इन अभी उपलब्ध नहीं है। आप बिना साइन इन किए तुरंत सभी अतिथि सुरक्षा जांच और स्थानीय सेटिंग्स का उपयोग कर सकते हैं।",
+        "इस बिल्ड के लिए Firebase प्रमाणीकरण कुंजियाँ अभी कॉन्फ़िगर नहीं की गई हैं। आप बिना साइन इन किए तुरंत सभी अतिथि सुरक्षा जांच और स्थानीय सेटिंग्स का उपयोग कर सकते हैं।",
+      signedInTitle: "आपका Satark AI खाता",
+      verifiedBadge: "ईमेल सत्यापित",
+      unverifiedBadge: "ईमेल अभी सत्यापित नहीं",
+      verifyBannerBody:
+        "अपनी खाता सुरक्षा के लिए इनबॉक्स में भेजे गए लिंक से ईमेल सत्यापित करें।",
+      resendVerifyBtn: "सत्यापन ईमेल पुनः भेजें",
+      refreshVerifyBtn: "सत्यापित हो गया, रीफ्रेश करें",
+      verifySentFeedback:
+        "सत्यापन ईमेल भेजा गया। कृपया अपना इनबॉक्स और स्पैम फ़ोल्डर जांचें।",
+      signOutBtn: "साइन आउट करें",
+      deleteAccountBtn: "मेरा खाता हटाएं",
+      deleteAccountConfirmTitle: "क्या अपना Satark AI खाता स्थायी रूप से हटाएं?",
+      deleteAccountConfirmBody:
+        "यह आपकी Firebase लॉगिन पहचान, सर्वर पर सहेजी गई प्राथमिकताएँ और इस डिवाइस पर आपके खाते का सहेजा गया इतिहास स्थायी रूप से हटा देगा। इसे वापस नहीं किया जा सकता।",
+      confirmDeleteAccountBtn: "हाँ, मेरा खाता हटाएं",
+      cancelDeleteAccountBtn: "रद्द करें",
+      reauthPasswordLabel: "जारी रखने के लिए अपना वर्तमान पासवर्ड दर्ज करें",
+      reauthPasswordPrompt:
+        "सुरक्षा के लिए, खाता हटाने से पहले कृपया अपना पासवर्ड दोबारा दर्ज करें।",
+      deletedAccountNotice:
+        "आपका Firebase खाता, सर्वर प्रोफ़ाइल और इस खाते का स्थानीय इतिहास स्थायी रूप से हटा दिया गया है।",
+      goToAnalyzeBtn: "विश्लेषण कार्यक्षेत्र खोलें",
+      emailRequiredError: "कृपया एक मान्य ईमेल पता दर्ज करें।",
+      passwordTooShortError: "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए (8+ अनुशंसित)।",
+      separatePasswordNote:
+        "आपका Satark AI ईमेल और पासवर्ड केवल Satark AI के लिए है और आपके Google खाते के पासवर्ड से अलग है।",
+      showPasswordAria: "पासवर्ड दिखाएं",
+      hidePasswordAria: "पासवर्ड छिपाएं",
     },
   },
 };

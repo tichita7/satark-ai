@@ -49,3 +49,23 @@ export const analyzeUrlRequestSchema = z.object({
 });
 
 export type AnalyzeUrlRequestInput = z.infer<typeof analyzeUrlRequestSchema>;
+
+export const userPreferencesUpdateSchema = z
+  .object({
+    preferredLanguage: supportedLanguageSchema.optional(),
+    preferredTheme: z.enum(["light", "dark"]).optional(),
+    largerReadingText: z.boolean().optional(),
+    autoPlayVoice: z.boolean().optional(),
+    displayName: z
+      .string()
+      .trim()
+      .min(1, "Display name must not be empty.")
+      .max(80, "Display name must not exceed 80 characters.")
+      .nullable()
+      .optional(),
+  })
+  .refine((val) => Object.keys(val).length > 0, {
+    message: "At least one preference field must be provided.",
+  });
+
+export type UserPreferencesUpdateInput = z.infer<typeof userPreferencesUpdateSchema>;

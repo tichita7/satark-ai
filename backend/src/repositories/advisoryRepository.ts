@@ -66,6 +66,7 @@ export interface ChunkSearchCandidate {
   sourceOfficialUrl: string;
   publishedAt: Date | null;
   lastVerifiedAt: Date;
+  documentSummary?: string | null;
   chunkText: string;
   vectorSimilarity: number;
   ftsScore: number;
@@ -399,6 +400,7 @@ export class PostgresAdvisoryRepository implements AdvisoryRepository {
       source_official_url: string;
       published_at: Date | null;
       last_verified_at: Date;
+      document_summary: string;
       chunk_text: string;
       vector_similarity: number;
     }>(
@@ -417,6 +419,7 @@ export class PostgresAdvisoryRepository implements AdvisoryRepository {
           s.official_url AS source_official_url,
           d.published_at,
           d.last_verified_at,
+          d.raw_summary AS document_summary,
           c.chunk_text,
           (1 - (c.embedding <=> $1::vector))::float8 AS vector_similarity
         FROM advisory_chunks c
@@ -443,6 +446,7 @@ export class PostgresAdvisoryRepository implements AdvisoryRepository {
       sourceOfficialUrl: row.source_official_url,
       publishedAt: row.published_at,
       lastVerifiedAt: row.last_verified_at,
+      documentSummary: row.document_summary,
       chunkText: row.chunk_text,
       vectorSimilarity: row.vector_similarity,
       ftsScore: 0,
@@ -479,6 +483,7 @@ export class PostgresAdvisoryRepository implements AdvisoryRepository {
       source_official_url: string;
       published_at: Date | null;
       last_verified_at: Date;
+      document_summary: string;
       chunk_text: string;
       fts_score: number;
     }>(
@@ -497,6 +502,7 @@ export class PostgresAdvisoryRepository implements AdvisoryRepository {
           s.official_url AS source_official_url,
           d.published_at,
           d.last_verified_at,
+          d.raw_summary AS document_summary,
           c.chunk_text,
           ts_rank_cd(c.search_tsv, to_tsquery('simple', $1))::float8 AS fts_score
         FROM advisory_chunks c
@@ -526,6 +532,7 @@ export class PostgresAdvisoryRepository implements AdvisoryRepository {
       sourceOfficialUrl: row.source_official_url,
       publishedAt: row.published_at,
       lastVerifiedAt: row.last_verified_at,
+      documentSummary: row.document_summary,
       chunkText: row.chunk_text,
       vectorSimilarity: 0,
       ftsScore: row.fts_score,

@@ -8,7 +8,7 @@ const LEVEL_PRIORITY: Record<LogLevel, number> = {
 };
 
 const SENSITIVE_KEY_PATTERN =
-  /(pass(word)?|secret|token|authorization|cookie|api[-_]?key|database[-_]?url|connection[-_]?string|otp|pin|aadhaar|pan|email|screenshot|image[-_]?base64|submitted[-_]?url|suspicious[-_]?url|raw[-_]?(message|text|content|url)|phone|mobile)/i;
+  /(pass(word)?|secret|token|authorization|cookie|api[-_]?key|database[-_]?url|connection[-_]?string|otp|pin|aadhaar|pan|email|firebase[-_]?uid|screenshot|image[-_]?base64|submitted[-_]?url|suspicious[-_]?url|raw[-_]?(message|text|content|url)|phone|mobile)/i;
 
 const REDACTED = "[REDACTED]";
 

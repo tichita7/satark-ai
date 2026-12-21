@@ -37,7 +37,7 @@ jobs:
       - name: Run frontend lint
         run: npm run lint
 
-      - name: Run backend tests
+      - name: Run backend and frontend tests
         run: npm test
 
       - name: Build backend and frontend

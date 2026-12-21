@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -109,8 +110,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTheme(current === "dark" ? "light" : "dark");
   }, [setTheme]);
 
+  const contextValue = useMemo(
+    () => ({ theme, mounted, setTheme, toggleTheme }),
+    [theme, mounted, setTheme, toggleTheme],
+  );
+
   return (
-    <ThemeContext.Provider value={{ theme, mounted, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

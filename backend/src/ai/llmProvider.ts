@@ -33,6 +33,7 @@ export const structuredAssessmentOutputSchema = z.object({
   warningSigns: z
     .array(
       z.object({
+        sourceSignalCode: z.string().trim().min(1).max(80).optional(),
         icon: warningIconNameSchema,
         title: z.string().trim().min(3).max(200),
         description: z.string().trim().min(5).max(500),

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
+import type { UserAccountState } from "../repositories/userRepository";
 import type { Logger } from "../utils/logger";
 
 declare global {
@@ -7,6 +8,8 @@ declare global {
   namespace Express {
     interface Request {
       requestId?: string;
+      authAccount?: UserAccountState;
+      authTimeSeconds?: number;
     }
   }
 }

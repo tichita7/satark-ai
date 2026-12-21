@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import { GeminiEmbeddingProvider } from "./ai/geminiEmbeddingProvider";
 import { GroqLlmProvider } from "./ai/groqLlmProvider";
 import { NotConfiguredLlmProvider, type LlmProvider } from "./ai/llmProvider";
+import { createTokenVerifier, type TokenVerifier } from "./auth/firebaseVerifier";
 import { env, type AppConfig } from "./config/env";
 import { createDatabaseClient, type DatabaseClient } from "./db/pool";
 import { createCorsMiddleware } from "./middleware/cors";
@@ -11,6 +12,7 @@ import { createRequestContextMiddleware } from "./middleware/requestContext";
 import { TesseractOcrEngine, type OcrEngine } from "./ocr/ocrService";
 import { PostgresAdvisoryRepository } from "./repositories/advisoryRepository";
 import { PostgresAnalysisMetadataRepository } from "./repositories/analysisMetadataRepository";
+import { PostgresUserRepository, type UserRepository } from "./repositories/userRepository";
 import { PostgresHybridKnowledgeRetriever } from "./retrieval/hybridRetriever";
 import type { KnowledgeRetriever } from "./retrieval/knowledgeRetriever";
 import { createApiRouter } from "./routes";
@@ -29,6 +31,8 @@ export interface AppDependencies {
   llmProvider?: LlmProvider | null;
   ocrEngine?: OcrEngine | null;
   orchestrator?: AnalysisOrchestrator;
+  tokenVerifier?: TokenVerifier;
+  userRepository?: UserRepository | null;
 }
 
 export function createApp(deps: AppDependencies = {}): {
@@ -96,6 +100,14 @@ export function createApp(deps: AppDependencies = {}): {
         });
 
   const metadataRepo = db.isConfigured ? new PostgresAnalysisMetadataRepository(db) : null;
+  const userRepository: UserRepository | null =
+    deps.userRepository !== undefined
+      ? deps.userRepository
+      : db.isConfigured
+        ? new PostgresUserRepository(db)
+        : null;
+  const ownsTokenVerifier = deps.tokenVerifier === undefined;
+  const tokenVerifier = deps.tokenVerifier ?? createTokenVerifier(config, logger);
   const orchestrator =
     deps.orchestrator ??
     new DefaultAnalysisOrchestrator(retriever, llmProvider, metadataRepo, {
@@ -119,12 +131,15 @@ export function createApp(deps: AppDependencies = {}): {
   app.use(express.json({ limit: config.requestBodyLimit }));
   app.use(express.urlencoded({ extended: false, limit: config.requestBodyLimit }));
 
-  app.use("/api", createApiRouter(db, config, orchestrator));
+  app.use("/api", createApiRouter(db, config, orchestrator, { tokenVerifier, userRepository }));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(config, logger));
 
   const shutdownResources = async (): Promise<void> => {
+    if (ownsTokenVerifier) {
+      await tokenVerifier.close?.();
+    }
     if (ownsOcrEngine) {
       await ocrEngine?.shutdown();
     }

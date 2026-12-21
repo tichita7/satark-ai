@@ -28,7 +28,12 @@ export async function splitAdvisoryDocumentText(
 
   const rawChunks = await splitter.splitText(normalizedText);
   const cleanedChunks = rawChunks
-    .map((chunk) => chunk.trim())
+    .map((chunk) =>
+      chunk
+        .replace(/^[.,;:!?\s]+/, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim(),
+    )
     .filter((chunk) => chunk.length >= 40);
 
   // Deduplicate identical slices within the same document before assigning sequential indexes
