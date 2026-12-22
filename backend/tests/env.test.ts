@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseEnv } from "../src/config/env";
+import { resolveDatabaseConnectionOptions } from "../src/db/pool";
 
 describe("Environment configuration validation", () => {
   it("applies safe defaults when optional variables are omitted", () => {
@@ -39,5 +40,23 @@ describe("Environment configuration validation", () => {
     assert.throws(() => parseEnv({ DATABASE_URL: "mysql://localhost:3306/db" }));
     assert.throws(() => parseEnv({ EMBEDDING_DIMENSIONS: "12" }));
     assert.throws(() => parseEnv({ REQUEST_BODY_LIMIT: "unlimited" }));
+  });
+
+  it("supports free-tier OCR_MAX_WORKERS=1 and strict verify-full TLS configuration", () => {
+    const prodConfig = parseEnv({
+      NODE_ENV: "production",
+      CORS_ORIGIN: "https://satark-ai.vercel.app",
+      TRUST_PROXY: "true",
+      OCR_MAX_WORKERS: "1",
+      DATABASE_URL: "postgresql://u:p@ep-prod.neon.tech:5432/satark_ai?sslmode=verify-full",
+    });
+
+    assert.equal(prodConfig.nodeEnv, "production");
+    assert.equal(prodConfig.trustProxy, true);
+    assert.equal(prodConfig.ocrMaxWorkers, 1);
+
+    const sslConn = resolveDatabaseConnectionOptions(prodConfig.databaseUrl!, prodConfig.dbSsl);
+    assert.deepEqual(sslConn.ssl, { rejectUnauthorized: true });
+    assert.match(sslConn.connectionString, /sslmode=verify-full/);
   });
 });

@@ -18,6 +18,24 @@ export interface MigrationReport {
 // Fixed 64-bit-safe integer key for pg_advisory_xact_lock("satark_migrations")
 const MIGRATION_LOCK_KEY = 4_819_203_715;
 
+/**
+ * Resolves the SQL migrations directory reliably across both source (`tsx`)
+ * and compiled (`node dist/...`) executions.
+ */
+export function resolveMigrationsDir(baseDir: string = __dirname): string {
+  const candidates = [
+    path.resolve(baseDir, "migrations"),
+    path.resolve(baseDir, "../db/migrations"),
+    path.resolve(baseDir, "../../src/db/migrations"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return path.resolve(baseDir, "../../src/db/migrations");
+}
+
 export function prepareMigrationSql(rawSql: string, embeddingDimensions: number): string {
   if (
     !Number.isInteger(embeddingDimensions) ||

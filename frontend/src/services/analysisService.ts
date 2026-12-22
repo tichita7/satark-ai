@@ -12,6 +12,152 @@ import type {
 export const DEFAULT_API_BASE_URL = "http://localhost:4000";
 export const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_ANALYSIS_TIMEOUT_MS = 30_000;
+const BACKEND_AWAKE_CACHE_TTL_MS = 4 * 60 * 1000;
+
+let lastBackendAwakeAtMs = 0;
+
+export function resetBackendWakeStateForTests(): void {
+  lastBackendAwakeAtMs = 0;
+}
+
+export function isLocalBackendUrl(apiBase: string): boolean {
+  try {
+    const host = new URL(apiBase).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  } catch {
+    return false;
+  }
+}
+
+function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  if (ms <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export interface EnsureBackendAwakeOptions {
+  signal?: AbortSignal;
+  onWakingUp?: () => void;
+  probeTimeoutMs?: number;
+  maxTotalWaitMs?: number;
+  retryDelayMs?: number;
+  maxAttempts?: number;
+  forcePreflight?: boolean;
+}
+
+/**
+ * Probes lightweight GET /api/health with bounded retries when calling a remote
+ * sleeping Render free-tier backend, avoiding duplicate POST analysis/LLM calls.
+ */
+export async function ensureBackendAwake(
+  options: EnsureBackendAwakeOptions = {},
+): Promise<void> {
+  const apiBase = getApiBaseUrl();
+  if (Date.now() - lastBackendAwakeAtMs < BACKEND_AWAKE_CACHE_TTL_MS) {
+    return;
+  }
+  if (isLocalBackendUrl(apiBase) && !options.forcePreflight) {
+    return;
+  }
+
+  const maxAttempts = Math.max(1, Math.min(5, options.maxAttempts ?? 4));
+  const initialProbeMs = options.probeTimeoutMs ?? 3_500;
+  const maxTotalWaitMs = options.maxTotalWaitMs ?? 50_000;
+  const baseRetryDelayMs = options.retryDelayMs ?? 2_000;
+  const startedAt = Date.now();
+  let notifiedWaking = false;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (options.signal?.aborted) {
+      throw new AnalysisApiError({
+        message: "Analysis request was cancelled.",
+        status: 499,
+        code: "REQUEST_CANCELLED",
+        isAborted: true,
+      });
+    }
+
+    const elapsed = Date.now() - startedAt;
+    const remainingBudget = maxTotalWaitMs - elapsed;
+    if (remainingBudget <= 0) {
+      break;
+    }
+
+    const attemptTimeout = Math.min(
+      remainingBudget,
+      attempt === 0 ? initialProbeMs : 14_000,
+    );
+    const probeCtx = createAbortSignals(options.signal, attemptTimeout);
+
+    try {
+      const res = await fetch(`${apiBase}/api/health`, {
+        method: "GET",
+        signal: probeCtx.signal,
+      });
+      if (res.ok) {
+        const ct = res.headers.get("content-type") ?? "";
+        if (ct.includes("application/json")) {
+          const body = (await res.json()) as { status?: string };
+          if (body?.status === "ok") {
+            lastBackendAwakeAtMs = Date.now();
+            return;
+          }
+        }
+      }
+    } catch {
+      if (options.signal?.aborted) {
+        throw new AnalysisApiError({
+          message: "Analysis request was cancelled.",
+          status: 499,
+          code: "REQUEST_CANCELLED",
+          isAborted: true,
+        });
+      }
+    } finally {
+      probeCtx.cleanup();
+    }
+
+    if (attempt + 1 < maxAttempts) {
+      if (!notifiedWaking) {
+        notifiedWaking = true;
+        options.onWakingUp?.();
+      }
+      const delayMs = Math.min(baseRetryDelayMs * (attempt + 1), Math.max(0, maxTotalWaitMs - (Date.now() - startedAt)));
+      try {
+        await sleepWithAbort(delayMs, options.signal);
+      } catch {
+        throw new AnalysisApiError({
+          message: "Analysis request was cancelled.",
+          status: 499,
+          code: "REQUEST_CANCELLED",
+          isAborted: true,
+        });
+      }
+    }
+  }
+
+  throw new AnalysisApiError({
+    message:
+      "The analysis server is still waking up or unreachable. Please wait a few seconds and try again.",
+    status: 503,
+    code: "SERVER_WAKING_TIMEOUT",
+  });
+}
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
@@ -319,14 +465,29 @@ export interface SubmitAnalysisOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   requestId?: string;
+  onWakingUp?: () => void;
+  forcePreflight?: boolean;
+  wakeRetryDelayMs?: number;
 }
 
 export async function submitAnalysisRequest(
   req: AnalysisRequest,
   options: SubmitAnalysisOptions = {},
 ): Promise<LiveAnalysisResult> {
+  await ensureBackendAwake({
+    signal: options.signal,
+    onWakingUp: options.onWakingUp,
+    forcePreflight: options.forcePreflight,
+    retryDelayMs: options.wakeRetryDelayMs,
+  });
+
   const apiBase = getApiBaseUrl();
   const abortCtx = createAbortSignals(options.signal, options.timeoutMs);
+  const slowNoticeTimer = options.onWakingUp
+    ? setTimeout(() => {
+        options.onWakingUp?.();
+      }, 5_500)
+    : null;
 
   const headers: Record<string, string> = {};
   if (options.idToken) {
@@ -374,6 +535,11 @@ export async function submitAnalysisRequest(
       body,
       signal: abortCtx.signal,
     });
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      lastBackendAwakeAtMs = Date.now();
+    }
 
     if (!response.ok) {
       throw await parseErrorResponse(response);
@@ -427,6 +593,9 @@ export async function submitAnalysisRequest(
       isNetworkError: true,
     });
   } finally {
+    if (slowNoticeTimer) {
+      clearTimeout(slowNoticeTimer);
+    }
     abortCtx.cleanup();
   }
 }
@@ -436,6 +605,7 @@ export async function apiSyncAuthSession(
   signal?: AbortSignal,
   timeoutMs = 25_000,
 ): Promise<BackendSessionPayload> {
+  await ensureBackendAwake({ signal });
   const abortCtx = createAbortSignals(signal, timeoutMs);
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/auth/session`, {

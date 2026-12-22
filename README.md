@@ -239,6 +239,33 @@ npm run build
 
 ---
 
+## Production Deployment Sequence (Render + Vercel + Neon)
+
+1. **Neon Production Database (`migrations` & curated `RAG` corpus):**
+   - Set `DATABASE_URL` (using `?sslmode=verify-full`), `EXPECTED_NEON_BRANCH_ID` (production branch ID), `EXPECTED_TEST_DATABASE=satark_ai`, and `GEMINI_API_KEY` in a temporary terminal environment.
+   - Apply checksummed schema migrations (`001`, `002`, `003`) explicitly:
+     ```bash
+     npm run db:migrate --workspace=backend -- --allow-production
+     ```
+   - Ingest verified RBI, PIB (MHA/I4C), and DoT Sanchar Saathi advisories explicitly:
+     ```bash
+     npm run db:ingest --workspace=backend -- --allow-production
+     ```
+2. **Render Free Tier (Backend Web Service):**
+   - **Root Directory:** `.` | **Node Version:** `22`
+   - **Build Command:** `npm ci --include=dev && npm run build:backend`
+   - **Start Command:** `npm run start --workspace=backend`
+   - **Health Check Path:** `/api/health` *(keeps liveness checks independent of Neon sleep)*
+   - **Required Env Vars:** `NODE_ENV=production`, `TRUST_PROXY=true`, `OCR_MAX_WORKERS=1` *(keeps OCR RSS safely under Render's 512 MB RAM ceiling)*, `CORS_ORIGIN` *(set to exact Vercel URL once deployed)*, `DATABASE_URL` (`?sslmode=verify-full`), `EMBEDDING_DIMENSIONS=768`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `GROQ_MODEL`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
+3. **Vercel (Frontend Next.js App):**
+   - **Root Directory:** `frontend` | **Node Version:** `22.x` | **Build Command:** `npm run build` | **Output Directory:** `.next`
+   - **Env Vars:** `NEXT_PUBLIC_API_BASE_URL` *(Render backend HTTPS URL, no trailing slash)* plus `NEXT_PUBLIC_FIREBASE_*` keys.
+4. **Post-Deploy Origin & Auth Alignment:**
+   - Update Render `CORS_ORIGIN` to the exact Vercel production HTTPS URL (no trailing slash).
+   - Add the Vercel production domain under **Firebase Console -> Authentication -> Settings -> Authorized domains**.
+
+---
+
 ## Operational & Privacy Limitations
 
 - **Gemini Free-Tier Data Terms:** Free-tier Google AI Studio API terms may permit logging outside EEA/UK/Switzerland. `querySanitizer.ts` strips all raw text, PII, OTPs, VPAs, and URLs locally and forwards only synthesized zero-PII scam-pattern descriptors (failing closed to local FTS if sanitization cannot be guaranteed).
