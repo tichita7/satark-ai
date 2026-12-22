@@ -6,6 +6,8 @@ Satark AI is an India-first, multilingual, privacy-first digital scam analysis a
 
 > **Advisory Notice:** Satark AI is an independent consumer fraud awareness platform. Automated pattern checks and AI assessments highlight common fraud indicators and **never guarantee** that any message, call, screenshot, or URL is safe or authentic. To report **financial cyber fraud** in India, call India's official helpline **1930** or report online at **cybercrime.gov.in**.
 
+- **Live Web Application:** [https://satark-gen-ai.vercel.app](https://satark-gen-ai.vercel.app) *(Hosted on Vercel, backed by Render Express API, Neon PostgreSQL + `pgvector`, Gemini Embeddings, Groq Structured LLM, and Firebase Authentication)*
+
 ---
 
 ## Core Features
@@ -118,9 +120,11 @@ Approved desktop and mobile UI layouts (preserved in [`design-reference/`](desig
 ## Verified Evaluation & Performance Metrics
 
 ### 1. Automated Verification Summary
-- **Backend (`npm run test --workspace=backend`):** `59/59` tests passing across `10` suites (`49` unit/API/OCR/URL/auth/agent tests + `10` real Neon PostgreSQL + `pgvector` integration tests).
-- **Frontend (`npm run test --workspace=frontend`):** `10/10` JSDOM + React Testing Library workflow, privacy isolation, auth/password-toggle, accessibility, and theme tests passing.
+- **Total Automated Tests:** `72/72` passing (`0` failed, `0` skipped)
+  - **Backend (`npm run test --workspace=backend`):** `61/61` tests passing across `10` suites (`51` unit/API/OCR/URL/auth/agent/production-safety tests + `10` real Neon PostgreSQL + `pgvector` integration tests).
+  - **Frontend (`npm run test --workspace=frontend`):** `11/11` JSDOM + React Testing Library workflow, cold-start readiness, privacy isolation, auth/password-toggle, accessibility, and dark theme tests passing.
 - **Static Checks & Builds:** `npm run typecheck`, `npm run lint`, and `npm run build` (`16/16` Next.js static/SSG routes + backend `tsc`) exit `0`.
+- **Production Knowledge Corpus (`Neon satark_ai`):** `3/3` schema migrations applied (`001`–`003`), `pgvector` `0.8.7` enabled, `11/11` official Indian advisories ingested (`101/101` valid `768`-dim embeddings across all 6 scam categories).
 
 ### 2. Hybrid RAG Retrieval Evaluation (`npm run rag:eval --workspace=backend`)
 Evaluated against the curated official Indian advisory corpus (`11` active documents / `101` chunks across RBI, PIB/MHA/I4C, and DoT Sanchar Saathi covering all 6 scam categories; `vectorWeight = 1`, `ftsWeight = 0.7`, `rrfK = 60`, `minHybridVectorSimilarity = 0.54`):
