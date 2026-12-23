@@ -2,7 +2,7 @@
 
 **Think before you trust.**
 
-Satark AI is an India-first, multilingual, privacy-first digital scam analysis and fraud awareness platform designed for everyday consumers, including parents and senior citizens. Users can analyze suspicious WhatsApp messages, SMS alerts, emails, job offers, payment/notice screenshots, and URLs in English, Hindi, or Hinglish—with **no mandatory sign-in** and grounded explanations backed by official Indian cyber-safety advisories.
+Satark AI is a multilingual, privacy-first digital scam analysis and fraud awareness platform designed for everyday consumers, including parents and senior citizens. Users can analyze suspicious WhatsApp messages, SMS alerts, emails, job offers, payment/notice screenshots, and URLs in English, Hindi, or Hinglish-with **no mandatory sign-in** and grounded explanations backed by official Indian cyber-safety advisories.
 
 > **Advisory Notice:** Satark AI is an independent consumer fraud awareness platform. Automated pattern checks and AI assessments highlight common fraud indicators and **never guarantee** that any message, call, screenshot, or URL is safe or authentic. To report **financial cyber fraud** in India, call India's official helpline **1930** or report online at **cybercrime.gov.in**.
 
