@@ -269,11 +269,14 @@ npm run build
 ## Docker & Kubernetes Deployment
 
 ### Docker & Docker Compose (Local Container Stack)
-- Multi-stage non-root images on `node:22-bookworm-slim`: [`backend/Dockerfile`](backend/Dockerfile) (`OCR_MAX_WORKERS=1`, `/api/health` healthcheck, SQL migrations preserved) and [`frontend/Dockerfile`](frontend/Dockerfile) (build-time `NEXT_PUBLIC_*` args, `next start` on `:3000`). [`.dockerignore`](.dockerignore) excludes `.env*` secrets, build outputs, and design references.
-- Build and run the `pgvector/pgvector:pg16` + backend + frontend stack locally via [`docker-compose.yml`](docker-compose.yml):
+- Multi-stage non-root images on `node:22-bookworm-slim` (`uid=1001(satark)`): [`backend/Dockerfile`](backend/Dockerfile) (`828 MB`, `OCR_MAX_WORKERS=1`, `/api/health` healthcheck, SQL migrations preserved) and [`frontend/Dockerfile`](frontend/Dockerfile) (`1.24 GB`, build-time `NEXT_PUBLIC_*` args, `next start` on `:3000`). [`.dockerignore`](.dockerignore) excludes `.env*` secrets, build outputs, and design references.
+- Build and run the `pgvector/pgvector:pg16` + backend + frontend stack locally via [`docker-compose.yml`](docker-compose.yml) (using an isolated `--env-file` so local Neon `.env` files stay untouched):
   ```bash
-  docker compose up --build
+  docker compose --env-file path/to/.env.docker up -d --build --wait
+  docker compose --env-file path/to/.env.docker exec -T backend node backend/dist/db/runMigrations.js --allow-production
+  docker compose --env-file path/to/.env.docker exec -T backend node backend/dist/ingestion/runIngestion.js --allow-production
   ```
+- **Verified locally (Docker `29.10.2` / Compose `v5.8.1`):** All three containers healthy; `001`–`003` migrations applied and `11` official advisories (`101` chunks) ingested into containerized Postgres; `/api/health` (`200`), `/api/ready` (`200`), strict CORS (`204`/`403`), `/api/analyze/text` (`200` `digital-arrest`), `/api/analyze/url` (`200`), `/api/analyze/image` Sharp/Tesseract OCR (`200`), and Next.js routes (`/`, `/analyze`, `/awareness` `200`) all verified cleanly.
 
 ### Kubernetes Manifests (`k8s/`)
 - Minimal cluster manifests in [`k8s/`](k8s) ([`namespace.yaml`](k8s/namespace.yaml), [`configmap.yaml`](k8s/configmap.yaml), [`secret.example.yaml`](k8s/secret.example.yaml), [`backend-deployment.yaml`](k8s/backend-deployment.yaml), [`backend-service.yaml`](k8s/backend-service.yaml), [`frontend-deployment.yaml`](k8s/frontend-deployment.yaml), [`frontend-service.yaml`](k8s/frontend-service.yaml)) configure non-root `securityContext`s, `allowPrivilegeEscalation: false`, CPU/memory `requests` and `limits`, `/api/health` liveness probes, `/api/ready` readiness probes, and `/tmp` `emptyDir` for OCR tessdata staging:
@@ -285,7 +288,7 @@ npm run build
     --from-literal=GROQ_API_KEY='YOUR_KEY'
   kubectl apply -f k8s/configmap.yaml -f k8s/backend-deployment.yaml -f k8s/backend-service.yaml -f k8s/frontend-deployment.yaml -f k8s/frontend-service.yaml
   ```
-- *Note:* `docker` and `kubectl` CLIs were not installed in this local Windows environment, so container image builds and cluster apply were not executed; manifest security, probe, limit, and secret checks are verified via [`phase6.eval.test.ts`](backend/tests/phase6.eval.test.ts).
+- *Note:* `kubectl` CLI is not installed in this local Windows environment, so cluster apply was not executed; manifest security, probe, limit, and secret checks are verified via [`phase6.eval.test.ts`](backend/tests/phase6.eval.test.ts).
 
 ---
 
