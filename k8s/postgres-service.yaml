@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: satark-postgres
+  namespace: satark-ai
+  labels:
+    app: satark-postgres
+    app.kubernetes.io/part-of: satark-ai
+spec:
+  type: ClusterIP
+  selector:
+    app: satark-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

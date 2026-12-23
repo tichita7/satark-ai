@@ -279,16 +279,28 @@ npm run build
 - **Verified locally (Docker `29.10.2` / Compose `v5.8.1`):** All three containers healthy; `001`–`003` migrations applied and `11` official advisories (`101` chunks) ingested into containerized Postgres; `/api/health` (`200`), `/api/ready` (`200`), strict CORS (`204`/`403`), `/api/analyze/text` (`200` `digital-arrest`), `/api/analyze/url` (`200`), `/api/analyze/image` Sharp/Tesseract OCR (`200`), and Next.js routes (`/`, `/analyze`, `/awareness` `200`) all verified cleanly.
 
 ### Kubernetes Manifests (`k8s/`)
-- Minimal cluster manifests in [`k8s/`](k8s) ([`namespace.yaml`](k8s/namespace.yaml), [`configmap.yaml`](k8s/configmap.yaml), [`secret.example.yaml`](k8s/secret.example.yaml), [`backend-deployment.yaml`](k8s/backend-deployment.yaml), [`backend-service.yaml`](k8s/backend-service.yaml), [`frontend-deployment.yaml`](k8s/frontend-deployment.yaml), [`frontend-service.yaml`](k8s/frontend-service.yaml)) configure non-root `securityContext`s, `allowPrivilegeEscalation: false`, CPU/memory `requests` and `limits`, `/api/health` liveness probes, `/api/ready` readiness probes, and `/tmp` `emptyDir` for OCR tessdata staging:
+- Cluster manifests in [`k8s/`](k8s) ([`namespace.yaml`](k8s/namespace.yaml), [`configmap.yaml`](k8s/configmap.yaml), [`secret.example.yaml`](k8s/secret.example.yaml), [`postgres-pvc.yaml`](k8s/postgres-pvc.yaml), [`postgres-deployment.yaml`](k8s/postgres-deployment.yaml), [`postgres-service.yaml`](k8s/postgres-service.yaml), [`backend-deployment.yaml`](k8s/backend-deployment.yaml), [`backend-service.yaml`](k8s/backend-service.yaml), [`frontend-deployment.yaml`](k8s/frontend-deployment.yaml), [`frontend-service.yaml`](k8s/frontend-service.yaml)) configure non-root `securityContext`s, `allowPrivilegeEscalation: false`, CPU/memory `requests` and `limits`, `1Gi` PostgreSQL persistent storage (`satark-postgres-pvc`), `/api/health` liveness probes, `/api/ready` readiness probes, and `/tmp` `emptyDir` for OCR tessdata staging:
   ```bash
   kubectl apply -f k8s/namespace.yaml
+  kubectl -n satark-ai create secret generic satark-postgres-secrets \
+    --from-literal=POSTGRES_DB=satark_ai \
+    --from-literal=POSTGRES_USER=satark_user \
+    --from-literal=POSTGRES_PASSWORD='LOCAL_DEV_PASSWORD'
   kubectl -n satark-ai create secret generic satark-backend-secrets \
-    --from-literal=DATABASE_URL='postgresql://USER:PASSWORD@HOST/satark_ai?sslmode=verify-full' \
+    --from-literal=DATABASE_URL='postgresql://satark_user:LOCAL_DEV_PASSWORD@satark-postgres:5432/satark_ai' \
     --from-literal=GEMINI_API_KEY='YOUR_KEY' \
-    --from-literal=GROQ_API_KEY='YOUR_KEY'
-  kubectl apply -f k8s/configmap.yaml -f k8s/backend-deployment.yaml -f k8s/backend-service.yaml -f k8s/frontend-deployment.yaml -f k8s/frontend-service.yaml
+    --from-literal=GROQ_API_KEY=''
+  kubectl apply -f k8s/configmap.yaml -f k8s/postgres-pvc.yaml -f k8s/postgres-deployment.yaml -f k8s/postgres-service.yaml \
+    -f k8s/backend-deployment.yaml -f k8s/backend-service.yaml -f k8s/frontend-deployment.yaml -f k8s/frontend-service.yaml
+  kubectl -n satark-ai exec deploy/satark-backend -- node backend/dist/db/runMigrations.js --allow-production
+  kubectl -n satark-ai port-forward --address 127.0.0.1 svc/satark-frontend 3000:80
+  kubectl -n satark-ai port-forward --address 127.0.0.1 svc/satark-backend 4000:4000
+
+  # Scale deployments down without deleting satark-postgres-pvc (or resume later):
+  kubectl -n satark-ai scale deployment satark-frontend satark-backend satark-postgres --replicas=0
+  kubectl -n satark-ai scale deployment satark-postgres satark-backend satark-frontend --replicas=1
   ```
-- *Note:* `kubectl` CLI is not installed in this local Windows environment, so cluster apply was not executed; manifest security, probe, limit, and secret checks are verified via [`phase6.eval.test.ts`](backend/tests/phase6.eval.test.ts).
+- **Verified locally (`docker-desktop` kind cluster, Kubernetes `v1.37.0`):** `1Gi` PVC bound, PostgreSQL migrations (`001`–`003`) + `11` advisories (`101` chunks) verified, automatic pod-deletion recovery verified across all three Deployments (preserving PVC data), and `/api/health`, `/api/ready`, strict CORS, text/URL/OCR (`/api/analyze/image`) and Next.js routes verified cleanly via `localhost:3000` / `localhost:4000`. Manifest checks are also enforced in [`phase6.eval.test.ts`](backend/tests/phase6.eval.test.ts).
 
 ---
 

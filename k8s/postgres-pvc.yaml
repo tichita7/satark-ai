@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: satark-postgres-pvc
+  namespace: satark-ai
+  labels:
+    app: satark-postgres
+    app.kubernetes.io/part-of: satark-ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
