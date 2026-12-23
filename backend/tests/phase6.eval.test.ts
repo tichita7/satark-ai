@@ -229,4 +229,36 @@ describe("Phase 6A Expanded Evaluation Dataset & Reproducible Harness", () => {
       /refused silent fallback/i,
     );
   });
+
+  it("measures local HTTP throughput, enforces maxConcurrent 503 backpressure, and enforces IP rate limiting", async () => {
+    const { runLocalLoadAndConcurrencyTest } = await import("../src/analysis/loadTestRunner");
+    const load = await runLocalLoadAndConcurrencyTest({
+      totalSustainedRequests: 30,
+      sustainedConcurrency: 3,
+      maxConcurrent: 3,
+      rateLimitMaxRequests: 15,
+      mockRagDelayMs: 5,
+      mockLlmDelayMs: 5,
+      mockOcrDelayMs: 10,
+    });
+
+    assert.equal(load.mockedProvidersUsed, true);
+    assert.equal(load.sustainedTextAndUrl.succeeded200, 30);
+    assert.equal(load.sustainedTextAndUrl.otherErrors, 0);
+    assert.ok(load.sustainedTextAndUrl.throughputReqPerSec > 0);
+    assert.ok(load.sustainedTextAndUrl.peakInFlightObserved <= 3);
+
+    assert.equal(load.textConcurrencyBurst.succeeded200, 3);
+    assert.equal(load.textConcurrencyBurst.rejectedBusy503, 7);
+    assert.equal(load.textConcurrencyBurst.retryAfterHeaderPresentOn503, true);
+    assert.equal(load.textConcurrencyBurst.inFlightAfterCompletion, 0);
+
+    assert.equal(load.ocrPreprocessingBurst.succeeded200, 3);
+    assert.equal(load.ocrPreprocessingBurst.rejectedBusy503, 3);
+
+    assert.equal(load.rateLimitEnforcement.allowedBeforeLimit, 15);
+    assert.equal(load.rateLimitEnforcement.rejectedRateLimit429, 8);
+    assert.equal(load.rateLimitEnforcement.healthChecks200WhileThrottled, 3);
+    assert.equal(load.rateLimitEnforcement.retryAfterHeaderPresentOn429, true);
+  });
 });

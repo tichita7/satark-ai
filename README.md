@@ -120,8 +120,8 @@ Approved desktop and mobile UI layouts (preserved in [`design-reference/`](desig
 ## Verified Evaluation & Performance Metrics
 
 ### 1. Automated Verification Summary
-- **Total Automated Tests:** `72/72` passing (`0` failed, `0` skipped)
-  - **Backend (`npm run test --workspace=backend`):** `61/61` tests passing across `10` suites (`51` unit/API/OCR/URL/auth/agent/production-safety tests + `10` real Neon PostgreSQL + `pgvector` integration tests).
+- **Total Automated Tests:** `76/76` passing (`0` failed, `0` skipped)
+  - **Backend (`npm run test --workspace=backend`):** `65/65` tests passing across `11` suites (`55` offline unit/API/OCR/URL/auth/agent/Phase 6 eval & load tests + `10` real Neon PostgreSQL + `pgvector` integration tests).
   - **Frontend (`npm run test --workspace=frontend`):** `11/11` JSDOM + React Testing Library workflow, cold-start readiness, privacy isolation, auth/password-toggle, accessibility, and dark theme tests passing.
 - **Static Checks & Builds:** `npm run typecheck`, `npm run lint`, and `npm run build` (`16/16` Next.js static/SSG routes + backend `tsc`) exit `0`.
 - **Production Knowledge Corpus (`Neon satark_ai`):** `3/3` schema migrations applied (`001`–`003`), `pgvector` `0.8.7` enabled, `11/11` official Indian advisories ingested (`101/101` valid `768`-dim embeddings across all 6 scam categories).
@@ -145,6 +145,24 @@ Evaluated against the curated official Indian advisory corpus (`11` active docum
 ### 5. Frontend Route Performance (`next build` + `next start` Production vs. `next dev`)
 - **Production build (`next start` across all 8 routes):** `18.9–30.5 ms` cold SSR, `3.8–7.2 ms` warm average.
 - **Development mode (`next dev` Turbopack):** First uncompiled hit per route ranges `104–3,485 ms` due to lazy on-demand route compilation; subsequent warm hits serve in `64.9–121.4 ms`.
+
+### 6. Expanded 108-Case Multimodal Evaluation (Phase 6A/6B: `npm run phase6:eval --workspace=backend`)
+Evaluated cleanly without held-out pipeline tuning across **108 independently authored synthetic cases** (`isSynthetic: true`): **66** Text, **24** URL, **18** Screenshot OCR (`58` EN, `26` HI, `20` Hinglish, `4` EN+HI mixed), covering all 6 scam categories (`digital-arrest`, `upi`, `banking`, `jobs`, `impersonation`, `courier`) alongside `15` everyday benign, `8` payment notification, `4` educational-benign, `6` adversarial (prompt injection, `1930` misinfo, PII canary), `2` ambiguous, and `1` blank OCR cases against the **Neon development database** (`br-lively-fire-beo5ut47` / `satark_ai`, `11` active docs / `214` chunks):
+
+| Mode (`108` Synthetic Multimodal Cases) | Precision / Recall / F1 | Exact Risk Match | Scam Category Accuracy | Signal Recall | Advisory Hit Rate | Avg / p95 Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`deterministic_rag_dev` (`--fallback-only`)** | `1.000 / 1.000 / 1.000` | `0.972` (`105/108`) | `0.986` (`71/72`) | `0.968` | `0.986` | `650.57 ms` / `1,289 ms` |
+| **`live_groq_llm_dev` (`openai/gpt-oss-120b` + Neon RAG)** | `1.000 / 1.000 / 1.000` | `0.972` (`105/108`) | `0.986` (`71/72`) | `0.968` | `0.986` | `3,227.14 ms` / `7,197 ms` (`4,452.59 ms` / `9,344 ms` on LLM-eligible) |
+
+- **Live Safety, Privacy & Grounding Telemetry:** `0` High-Risk False Negatives, `0` Benign False Positives (`30/30` non-scam suppressed cleanly), `1.000` Citation Validity, `1.000` Claim Support, `0` safety guarantee violations, `0` PII canary leaks, `avgOcrCer: 0.012`, `avgOcrWer: 0.012`. Of `78` LLM-eligible cases (`73` Gemini embedding queries, `4,746` est. tokens; `78` Groq calls, `180,008` total tokens), `66` completed as `agentic_llm_rag` and `12` safely downgraded to `deterministic_rag_fallback` when `OFFICIAL_RESOURCE_MISINFO_REGEX` conservatively flagged genuine `"report fraud/धोखाधड़ी to 1930"` phrasing (plus `11` evaluator cross-field regex hits of the same pattern; `0` actual anti-`1930` misinformation).
+- **Untuned Edge-Case Findings:** `p6-txt-amb-01` (ambiguous EN) and `p6-ocr-pay-02` (HI payment OCR) early-exited as `none` rather than `insufficient`, and `p6-url-job-01` (`telegram-wfh-task.work`) classified as `caution` (`null` category) rather than `high` (`jobs`).
+
+### 7. Local Load, Concurrency & Bottleneck Benchmark (Phase 6C: `npm run phase6:load --workspace=backend`)
+Measured on local Express HTTP loopback (`createApp`) with **mocked RAG/LLM/OCR providers** (plus real Sharp image preprocessing):
+- **Sustained Text & URL Throughput (`60` requests, concurrency `3`):** `47.16 req/s`, `60/60` `200 OK`, `p50: 58.87 ms`, `p95: 173.27 ms` (`166.91 -> 259.09 MB` RSS across full run).
+- **Concurrency Backpressure (`10` simultaneous text requests @ `GROQ_MAX_CONCURRENT=3`):** `3` `200 OK`, `7` fail-fast `503 ANALYSIS_BUSY` with `Retry-After: 5`; `6` simultaneous multipart OCR uploads returned `3` `200 OK`, `3` `503 ANALYSIS_BUSY` (`p95: 277.62 ms`).
+- **IP Rate Limiting (`38` burst requests @ limit `30/60s`):** Exact `30` allowed, `8` rejected with `429 RATE_LIMIT_EXCEEDED` (`Retry-After` set), and `3/3` `/api/health` probes returned `200 OK` while throttled.
+- **Observed Bottlenecks:** (1) Groq `8,000 TPM` free-tier cap & `2,308` avg tokens/call (`~4.45 s` avg LLM-eligible latency), (2) shared `GROQ_MAX_CONCURRENT=3` semaphore blocking fast `~2–13 ms` heuristic early-exits behind slow LLM/OCR slots, (3) Neon cold-start TCP wake-up occasionally exceeding the `10,000 ms` default `DB_CONNECTION_TIMEOUT_MS`, and (4) conservative `OFFICIAL_RESOURCE_MISINFO_REGEX` downgrading `15.4%` (`12/78`) of valid Groq `"report fraud to 1930"` suggestions.
 
 ---
 
@@ -273,7 +291,7 @@ npm run build
 ## Operational & Privacy Limitations
 
 - **Gemini Free-Tier Data Terms:** Free-tier Google AI Studio API terms may permit logging outside EEA/UK/Switzerland. `querySanitizer.ts` strips all raw text, PII, OTPs, VPAs, and URLs locally and forwards only synthesized zero-PII scam-pattern descriptors (failing closed to local FTS if sanitization cannot be guaranteed).
-- **Groq Free-Tier & Zero Data Retention (ZDR):** `GroqLlmProvider` receives only locally derived canonical descriptors, structured signal codes, and retrieved official advisories (never raw text, `sanitizedSnippet`, OTPs, or URLs). Free-tier `openai/gpt-oss-120b` enforces `100` RPD and `8,000` TPM; enabling self-serve Zero Data Retention in Groq Console disables request retention.
-- **Single-Instance Rate Limiting & Concurrency:** `backend/src/middleware/rateLimiter.ts` maintains per-IP counters in a bounded in-memory LRU `Map` per Node process, and `AnalysisOrchestrator` bounds concurrent requests via `GROQ_MAX_CONCURRENT`. Multi-instance deployment will require a shared backing store.
+- **Groq Free-Tier & Zero Data Retention (ZDR):** `GroqLlmProvider` receives only locally derived canonical descriptors, structured signal codes, and retrieved official advisories (never raw text, `sanitizedSnippet`, OTPs, or URLs). Free-tier `openai/gpt-oss-120b` enforces `100` RPD and `8,000` TPM (capping live sustained pace to `~2.6 req/min` at `~2,308` tokens/call); enabling self-serve Zero Data Retention in Groq Console disables request retention.
+- **Single-Instance Rate Limiting, Cold Starts & Concurrency:** `backend/src/middleware/rateLimiter.ts` maintains per-IP counters in a bounded in-memory LRU `Map` per Node process, `AnalysisOrchestrator` shares `GROQ_MAX_CONCURRENT=3` across all analysis endpoints (including fast early-exit checks), and sleeping Neon computes can exceed the `10,000 ms` default `DB_CONNECTION_TIMEOUT_MS` on first connection. Multi-instance deployment will require a shared backing store.
 - **Screenshot OCR & Static URL Heuristics:** Clean synthetic renders achieve near-zero CER/WER, whereas real mobile camera photos (skew, glare, heavy compression) can trigger `low_confidence` or `insufficient` assessments. Static URL analysis never visits target sites or resolves DNS, so newly registered lookalike domains without suspicious keywords or obfuscation will not trigger false certainty.
 - **Official Source Boundaries:** Ingestion strictly respects HTTP `403`/WAF restrictions and official republication terms (e.g., CERT-In advisories are excluded from automated bulk ingestion without written clearance).

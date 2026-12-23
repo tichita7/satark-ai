@@ -16,7 +16,8 @@
     "agent:eval": "tsx src/analysis/runAnalysisEval.ts",
     "url:eval": "tsx src/analysis/runMultimodalEval.ts --suite=url",
     "ocr:eval": "tsx src/analysis/runMultimodalEval.ts --suite=ocr",
-    "phase6:eval": "tsx src/analysis/runPhase6Eval.ts"
+    "phase6:eval": "tsx src/analysis/runPhase6Eval.ts",
+    "phase6:load": "tsx src/analysis/runLoadTest.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

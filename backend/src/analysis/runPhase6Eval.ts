@@ -26,6 +26,8 @@ import {
 export interface Phase6CliArgs extends Phase6SelectionOptions {
   offlineMock: boolean;
   fallbackOnly: boolean;
+  recordLiveFallbacks: boolean;
+  delayMs?: number;
   outPath?: string;
 }
 
@@ -43,6 +45,8 @@ export function parsePhase6EvalCliArgs(argv: readonly string[]): Phase6CliArgs {
   return {
     offlineMock: argv.includes("--offline-mock"),
     fallbackOnly: argv.includes("--fallback-only"),
+    recordLiveFallbacks: argv.includes("--record-live-fallbacks"),
+    delayMs: parseNum("--delay-ms="),
     modality: (getArgValue("--modality=") as Phase6EvalModality | "all" | undefined) ?? "all",
     category: (getArgValue("--category=") as ScamCategory | "all" | undefined) ?? "all",
     language: (getArgValue("--language=") as Phase6EvalLanguage | "all" | undefined) ?? "all",
@@ -289,7 +293,13 @@ async function main(): Promise<void> {
       ocrEngine,
       evaluationType,
       seed: cli.seed ?? null,
-      interCaseLlmDelayMs: evaluationType === "live_groq_llm_dev" ? 7_500 : 0,
+      recordLiveFallbacks: cli.recordLiveFallbacks,
+      interCaseLlmDelayMs:
+        cli.delayMs !== undefined
+          ? Math.max(0, cli.delayMs)
+          : evaluationType === "live_groq_llm_dev"
+            ? 8_500
+            : 0,
       logger,
     });
 

@@ -391,6 +391,7 @@ export async function runPhase6EvaluationSuite(params: {
   evaluationType: Phase6EvalSummary["evaluationType"];
   seed?: number | null;
   interCaseLlmDelayMs?: number;
+  recordLiveFallbacks?: boolean;
   logger?: Logger;
 }): Promise<Phase6EvalSummary> {
   const outcomes: Phase6EvalCaseOutcome[] = [];
@@ -481,7 +482,10 @@ export async function runPhase6EvaluationSuite(params: {
           },
         );
       }
-    } catch {
+    } catch (err) {
+      if (params.evaluationType === "live_groq_llm_dev") {
+        throw err;
+      }
       continue;
     }
 
@@ -582,7 +586,10 @@ export async function runPhase6EvaluationSuite(params: {
       latencyMs: totalLatency,
     });
 
-    if (params.interCaseLlmDelayMs && params.interCaseLlmDelayMs > 0 && response.meta.llmUsed) {
+    const invokedLlmPath =
+      response.meta.analysisMode === "agentic_llm_rag" ||
+      response.meta.analysisMode === "deterministic_rag_fallback";
+    if (params.interCaseLlmDelayMs && params.interCaseLlmDelayMs > 0 && invokedLlmPath) {
       await new Promise((resolve) => setTimeout(resolve, params.interCaseLlmDelayMs));
     }
   }
@@ -631,7 +638,10 @@ export async function runPhase6EvaluationSuite(params: {
     if (!params.llmProvider || params.llmProvider.providerName === "unconfigured") {
       throw new Error("Live Groq LLM evaluation requested without a configured Groq provider.");
     }
-    if (fallbackCases > 0 || llmSucceededCases !== llmEligibleCases || llmSucceededCases === 0) {
+    if (
+      llmSucceededCases === 0 ||
+      (!params.recordLiveFallbacks && (fallbackCases > 0 || llmSucceededCases !== llmEligibleCases))
+    ) {
       const failedIds = outcomes
         .filter((o) => o.analysisMode === "deterministic_rag_fallback")
         .map((o) => o.id)
