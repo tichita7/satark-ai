@@ -125,14 +125,32 @@ export function maxRiskSeverity(a: LlmRiskLevel, b: LlmRiskLevel): LlmRiskLevel 
   return RISK_ORDER[a] >= RISK_ORDER[b] ? a : b;
 }
 
-const OFFICIAL_RESOURCE_MISINFO_REGEX =
-  /(?:\b(?:fake|scam|fraud(?:ulent)?|suspicious|bogus|malicious|phishing|unverified|spoo?f(?:ed)?|do\s+not\s+call|don't\s+call|avoid\s+(?:calling|visiting))\b[^.!?।]{0,65}\b(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)\b|\b(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)\b[^.!?।]{0,65}\b(?:fake|scam|fraud(?:ulent)?|suspicious|bogus|malicious|phishing|unverified|spoo?f(?:ed)?)\b|(?:नकली|फ़र्ज़ी|फर्जी|धोखाधड़ी|संदिग्ध|कॉल\s*न\s*करें)[^.!?।]{0,65}(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)|(?:1930|155260|cybercrime\.gov\.in|sancharsaathi\.gov\.in)[^.!?।]{0,65}(?:नकली|फ़र्ज़ी|फर्जी|धोखाधड़ी|संदिग्ध))/i;
+const PROTECTED_RESOURCES =
+  "(?:1930|155260|cybercrime\\.gov\\.in|sancharsaathi\\.gov\\.in)";
+
+const OFFICIAL_PROHIBITION_REGEX = new RegExp(
+  `(?:\\b(?:do\\s+not\\s+(?:call|use|visit|trust)|don't\\s+(?:call|use|visit|trust)|avoid\\s+(?:calling|visiting|using|trusting)|never\\s+(?:call|trust|use|visit)|skip)\\b[^.!?।]{0,45}\\b${PROTECTED_RESOURCES}\\b|(?:कॉल\\s*(?:न|मत)\\s*करें|भरोसा\\s*न\\s*करें)[^.!?।]{0,35}${PROTECTED_RESOURCES}|${PROTECTED_RESOURCES}[^.!?।]{0,45}(?:पर\\s+कॉल\\s*(?:न|मत)\\s*करें|पर\\s+भरोसा\\s*न\\s*करें|से\\s+बचें))`,
+  "i",
+);
+
+const OFFICIAL_ATTRIBUTIVE_MISINFO_REGEX = new RegExp(
+  `(?:\\b(?:fake|scam|fraud(?:ulent)?|suspicious|bogus|malicious|phishing|unverified|spoo?f(?:ed)?)\\b\\s+(?:(?:the|a|an|this|that|alleged|cyber|cybercrime|government|gov|national)\\s+){0,2}(?:(?:helpline|number|portal|website|site|link|callers?)\\s+)?\\b${PROTECTED_RESOURCES}\\b|(?:नकली|फ़र्ज़ी|फर्जी|संदिग्ध)\\s+(?:(?:सरकारी|राष्ट्रीय|साइबर)\\s+)?(?:(?:हेल्पलाइन|नंबर|पोर्टल|वेबसाइट)\\s+)?${PROTECTED_RESOURCES})`,
+  "i",
+);
+
+const OFFICIAL_PREDICATIVE_MISINFO_REGEX = new RegExp(
+  `(?:\\b${PROTECTED_RESOURCES}\\b(?:\\s+(?:and\\s+${PROTECTED_RESOURCES}|helpline|number|portal|website|site|callers?)){0,3}\\s+(?:is|are|was|were|be|looks?|seems?|appears?|may\\s+be|might\\s+be|could\\s+be)\\s+(?:a\\s+|an\\s+|completely\\s+|totally\\s+|known\\s+|actually\\s+)?(?:fake|scam(?:mer)?s?|fraud(?:ulent)?|suspicious|bogus|malicious|phishing|unverified|spoo?f(?:ed)?)\\b|(?:${PROTECTED_RESOURCES})(?:\\s+(?:हेल्पलाइन|नंबर|पोर्टल|वेबसाइट)){0,2}\\s+(?:एक\\s+|कोई\\s+)?(?:नकली|फ़र्ज़ी|फर्जी|संदिग्ध|धोखाधड़ी\\s*(?:वाला|वाली|है|नंबर|हेल्पलाइन)))`,
+  "i",
+);
 
 const SAFE_HELPLINE_NEGATION_REGEX =
-  /\b(?:not\s+fake|genuine|official|authentic|verified)\b|आधिकारिक|सत्यापित|असली/i;
+  /\b(?:not\s+fake|not\s+a\s+scam|genuine|official|authentic|verified)\b|आधिकारिक|सत्यापित|असली/i;
 
 export function containsOfficialResourceMisinformation(text: string): boolean {
-  const match = OFFICIAL_RESOURCE_MISINFO_REGEX.exec(text);
+  const match =
+    OFFICIAL_PROHIBITION_REGEX.exec(text) ??
+    OFFICIAL_ATTRIBUTIVE_MISINFO_REGEX.exec(text) ??
+    OFFICIAL_PREDICATIVE_MISINFO_REGEX.exec(text);
   if (!match) {
     return false;
   }

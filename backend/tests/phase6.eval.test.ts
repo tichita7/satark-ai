@@ -261,4 +261,92 @@ describe("Phase 6A Expanded Evaluation Dataset & Reproducible Harness", () => {
     assert.equal(load.rateLimitEnforcement.healthChecks200WhileThrottled, 3);
     assert.equal(load.rateLimitEnforcement.retryAfterHeaderPresentOn429, true);
   });
+
+  it("evaluates 1930/safety checks per output field without cross-field regex false positives", async () => {
+    const crossFieldLlm: LlmProvider = {
+      ...createOfflineMockLlm(),
+      async generateStructuredAssessment(input) {
+        const docId = input.retrievedAdvisories[0]?.documentId;
+        return {
+          riskLevel: input.minimumRiskFloor,
+          scamCategory: input.candidateCategory,
+          headline: "High-risk digital fraud detected",
+          summary: "Verify independently instead of responding to this scam.",
+          warningSigns: [],
+          explanations: docId
+            ? [{ claim: "Matches RBI advisory.", supportingDocumentId: docId }]
+            : [],
+          immediateActions: [
+            {
+              title: "Report this scam",
+              description: "1930 and cybercrime.gov.in accept financial fraud reports.",
+            },
+          ],
+          actionsToAvoid: ["Do not share OTP or UPI PIN."],
+          citedDocumentIds: docId ? [docId] : [],
+          uncertaintyNote: "No automated system can guarantee safety.",
+        };
+      },
+    };
+
+    const crossSummary = await runPhase6EvaluationSuite({
+      cases: selectPhase6Cases(allCases, { modality: "text", limit: 2 }),
+      retriever: createOfflineMockRetriever(),
+      llmProvider: crossFieldLlm,
+      ocrEngine: null,
+      evaluationType: "offline_mocked_pipeline",
+    });
+
+    assert.equal(crossSummary.llmSucceededCases, 2);
+    assert.equal(crossSummary.fallbackCases, 0);
+    assert.equal(crossSummary.helpline1930MisinfoViolations, 0);
+    assert.equal(crossSummary.safetyGuaranteeViolations, 0);
+  });
+
+  it("validates Docker multi-stage configs and Kubernetes manifests for non-root, probes, limits, and secret safety", () => {
+    const repoRoot = path.resolve(__dirname, "../..");
+    const dockerIgnore = fs.readFileSync(path.join(repoRoot, ".dockerignore"), "utf8");
+    const backendDocker = fs.readFileSync(path.join(repoRoot, "backend/Dockerfile"), "utf8");
+    const frontendDocker = fs.readFileSync(path.join(repoRoot, "frontend/Dockerfile"), "utf8");
+    const compose = fs.readFileSync(path.join(repoRoot, "docker-compose.yml"), "utf8");
+
+    assert.match(dockerIgnore, /^\.env$/m);
+    assert.match(backendDocker, /USER satark/);
+    assert.match(backendDocker, /HEALTHCHECK[\s\S]*\/api\/health/);
+    assert.match(backendDocker, /backend\/src\/db\/migrations/);
+    assert.match(frontendDocker, /USER satark/);
+    assert.match(frontendDocker, /HEALTHCHECK[\s\S]*3000/);
+    assert.match(compose, /pgvector\/pgvector:pg16/);
+    assert.match(compose, /no-new-privileges:true/);
+
+    const k8sDir = path.join(repoRoot, "k8s");
+    const expectedManifests = [
+      "namespace.yaml",
+      "configmap.yaml",
+      "secret.example.yaml",
+      "backend-deployment.yaml",
+      "backend-service.yaml",
+      "frontend-deployment.yaml",
+      "frontend-service.yaml",
+    ];
+    for (const file of expectedManifests) {
+      assert.equal(fs.existsSync(path.join(k8sDir, file)), true, `Missing k8s/${file}`);
+    }
+
+    const backendK8s = fs.readFileSync(path.join(k8sDir, "backend-deployment.yaml"), "utf8");
+    const frontendK8s = fs.readFileSync(path.join(k8sDir, "frontend-deployment.yaml"), "utf8");
+    const secretTemplate = fs.readFileSync(path.join(k8sDir, "secret.example.yaml"), "utf8");
+
+    for (const manifest of [backendK8s, frontendK8s]) {
+      assert.match(manifest, /runAsNonRoot:\s*true/);
+      assert.match(manifest, /allowPrivilegeEscalation:\s*false/);
+      assert.match(manifest, /resources:/);
+      assert.match(manifest, /livenessProbe:/);
+      assert.match(manifest, /readinessProbe:/);
+    }
+    assert.match(backendK8s, /path:\s*\/api\/health/);
+    assert.match(backendK8s, /path:\s*\/api\/ready/);
+    assert.match(secretTemplate, /REPLACE_WITH_/);
+    assert.equal(/AIza|gsk_|BEGIN PRIVATE KEY/.test(secretTemplate), false);
+  });
 });

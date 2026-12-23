@@ -813,5 +813,106 @@ describe("Phase 3C Agentic Scam Analysis Engine (Groq, LangGraph, Grounding & AP
       JSON.stringify(paymentScreenshotResult.actions),
       /official bank or UPI app/i,
     );
+
+    // 4. Constructive 1930 recommendations stay agentic_llm_rag without false fallback
+    const constructive1930Llm: LlmProvider = {
+      ...misinfoLlm,
+      async generateStructuredAssessment(input) {
+        return {
+          riskLevel: "high",
+          scamCategory: "digital-arrest",
+          headline: "Digital arrest scam threat detected",
+          summary:
+            "Report this fraud immediately by calling 1930. इस धोखाधड़ी की रिपोर्ट 1930 पर करें।",
+          warningSigns: [
+            {
+              title: "Authority intimidation",
+              description: "Impersonates law enforcement.",
+              sourceSignalCode: input.detectedSignals[0]?.code ?? "digital_arrest_impersonation",
+            },
+          ],
+          explanations: [
+            {
+              claim: "Matches MHA/I4C digital arrest advisory.",
+              supportingDocumentId: input.retrievedAdvisories[0]!.documentId,
+            },
+          ],
+          immediateActions: [
+            {
+              title: "Report suspected fraud",
+              description: "Dial 1930 or report scams on cybercrime.gov.in immediately.",
+            },
+          ],
+          actionsToAvoid: ["Never share OTP or pay deposit to avoid arrest."],
+          citedDocumentIds: [input.retrievedAdvisories[0]!.documentId],
+          uncertaintyNote: "Satark AI cannot guarantee authenticity or safety.",
+        };
+      },
+    };
+
+    const constructiveResult = await invokeScamAnalysisWorkflow(
+      {
+        retriever: mockRetriever,
+        llmProvider: constructive1930Llm,
+        logger: createSilentLogger(),
+      },
+      {
+        requestId: "req-1930-constructive",
+        rawText: "CBI Digital Arrest warrant on Skype call! Pay clearance deposit immediately.",
+        resultLanguage: "en",
+      },
+    );
+
+    assert.equal(constructiveResult.meta.analysisMode, "agentic_llm_rag");
+    assert.equal(constructiveResult.meta.llmUsed, true);
+
+    // 5. Slow metadata persistence releases analysis concurrency slot once task finishes
+    let metaWrites = 0;
+    const orchestrator = new DefaultAnalysisOrchestrator(
+      mockRetriever,
+      constructive1930Llm,
+      {
+        async record() {
+          await new Promise((r) => setTimeout(r, 120));
+          metaWrites += 1;
+        },
+      },
+      {
+        maxConcurrent: 1,
+        overallTimeoutMs: 2000,
+        logger: createSilentLogger(),
+        persistMetadata: true,
+      },
+    );
+
+    const aborted = new AbortController();
+    aborted.abort();
+    await assert.rejects(
+      () =>
+        orchestrator.analyzeText({
+          requestId: "req-aborted-first",
+          textContent: "CBI Digital Arrest Skype call threat verification bond required now.",
+          resultLanguage: "en",
+          signal: aborted.signal,
+        }),
+      /cancelled/i,
+    );
+    assert.equal(orchestrator.getInFlightCount(), 0);
+
+    const firstDone = orchestrator.analyzeText({
+      requestId: "req-slot-1",
+      textContent: "CBI Digital Arrest Skype call threat verification bond required now.",
+      resultLanguage: "en",
+    });
+    // Wait until workflow completes (~10ms) while 120ms metadata persistence is still pending
+    await new Promise((r) => setTimeout(r, 35));
+    assert.equal(orchestrator.getInFlightCount(), 0);
+    const secondDone = orchestrator.analyzeText({
+      requestId: "req-slot-2",
+      textContent: "CBI Digital Arrest Skype call threat verification bond required now.",
+      resultLanguage: "en",
+    });
+    await Promise.all([firstDone, secondDone]);
+    assert.equal(metaWrites, 2);
   });
 });

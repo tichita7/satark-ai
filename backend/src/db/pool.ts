@@ -93,6 +93,73 @@ export function resolveSslConfig(
   return resolveDatabaseConnectionOptions(databaseUrl, dbSslFlag).ssl;
 }
 
+export function isTransientDbConnectionError(err: unknown): boolean {
+  if (!err || typeof err !== "object") {
+    return false;
+  }
+  const record = err as { code?: unknown; message?: unknown; cause?: unknown };
+  const code = typeof record.code === "string" ? record.code.toUpperCase() : "";
+  if (code === "57P01" || code === "08001" || code === "08006" || code === "ECONNRESET" || code === "ETIMEDOUT") {
+    return true;
+  }
+  const message = typeof record.message === "string" ? record.message : "";
+  if (
+    /connection terminated due to connection timeout|connection terminated unexpectedly|the endpoint has been disabled|timeout expired|econnreset|etimedout/i.test(
+      message,
+    )
+  ) {
+    return true;
+  }
+  if (record.cause && record.cause !== err) {
+    return isTransientDbConnectionError(record.cause);
+  }
+  return false;
+}
+
+export function isReadOnlySql(text: string): boolean {
+  const withoutComments = text
+    .replace(/--[^\r\n]*/g, " ")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .trim()
+    .replace(/;+$/, "")
+    .trim();
+  if (!withoutComments || withoutComments.includes(";")) {
+    return false;
+  }
+  if (!/^(?:SELECT|WITH|SHOW|EXPLAIN)\b/i.test(withoutComments)) {
+    return false;
+  }
+  return !/\b(?:INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP|TRUNCATE|GRANT|REVOKE|COPY|DO|CALL)\b/i.test(
+    withoutComments,
+  );
+}
+
+async function withTransientConnectionRetry<T>(
+  operation: () => Promise<T>,
+  logger: Logger,
+  maxRetries = 2,
+  baseDelayMs = 200,
+): Promise<T> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await operation();
+    } catch (err) {
+      if (attempt >= maxRetries || !isTransientDbConnectionError(err)) {
+        throw err;
+      }
+      attempt += 1;
+      const delayMs = baseDelayMs * 3 ** (attempt - 1);
+      logger.warn("pg_transient_connection_retry", {
+        attempt,
+        delayMs,
+        error: err instanceof Error ? err.message : "unknown_db_error",
+      });
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 export function createDatabaseClient(
   config: Pick<
     AppConfig,
@@ -147,11 +214,17 @@ export function createDatabaseClient(
       text: string,
       params: readonly unknown[] = [],
     ): Promise<QueryResult<T>> {
-      return pool.query<T>(text, [...params]);
+      if (!isReadOnlySql(text)) {
+        return pool.query<T>(text, [...params]);
+      }
+      return withTransientConnectionRetry(
+        () => pool.query<T>(text, [...params]),
+        logger,
+      );
     },
 
     async withTransaction<T>(fn: (client: QueryExecutor) => Promise<T>): Promise<T> {
-      const client = await pool.connect();
+      const client = await withTransientConnectionRetry(() => pool.connect(), logger);
       try {
         await client.query("BEGIN");
         const executor: QueryExecutor = {

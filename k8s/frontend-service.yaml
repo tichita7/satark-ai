@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: satark-frontend
+  namespace: satark-ai
+  labels:
+    app: satark-frontend
+    app.kubernetes.io/part-of: satark-ai
+spec:
+  type: ClusterIP
+  selector:
+    app: satark-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -120,8 +120,8 @@ Approved desktop and mobile UI layouts (preserved in [`design-reference/`](desig
 ## Verified Evaluation & Performance Metrics
 
 ### 1. Automated Verification Summary
-- **Total Automated Tests:** `76/76` passing (`0` failed, `0` skipped)
-  - **Backend (`npm run test --workspace=backend`):** `65/65` tests passing across `11` suites (`55` offline unit/API/OCR/URL/auth/agent/Phase 6 eval & load tests + `10` real Neon PostgreSQL + `pgvector` integration tests).
+- **Total Automated Tests:** `79/79` passing (`0` failed, `0` skipped)
+  - **Backend (`npm run test --workspace=backend`):** `68/68` tests passing across `11` suites (`58` offline unit/API/OCR/URL/auth/Phase 6 eval, load & manifest checks + `10` real Neon PostgreSQL + `pgvector` integration tests).
   - **Frontend (`npm run test --workspace=frontend`):** `11/11` JSDOM + React Testing Library workflow, cold-start readiness, privacy isolation, auth/password-toggle, accessibility, and dark theme tests passing.
 - **Static Checks & Builds:** `npm run typecheck`, `npm run lint`, and `npm run build` (`16/16` Next.js static/SSG routes + backend `tsc`) exit `0`.
 - **Production Knowledge Corpus (`Neon satark_ai`):** `3/3` schema migrations applied (`001`–`003`), `pgvector` `0.8.7` enabled, `11/11` official Indian advisories ingested (`101/101` valid `768`-dim embeddings across all 6 scam categories).
@@ -163,6 +163,11 @@ Measured on local Express HTTP loopback (`createApp`) with **mocked RAG/LLM/OCR 
 - **Concurrency Backpressure (`10` simultaneous text requests @ `GROQ_MAX_CONCURRENT=3`):** `3` `200 OK`, `7` fail-fast `503 ANALYSIS_BUSY` with `Retry-After: 5`; `6` simultaneous multipart OCR uploads returned `3` `200 OK`, `3` `503 ANALYSIS_BUSY` (`p95: 277.62 ms`).
 - **IP Rate Limiting (`38` burst requests @ limit `30/60s`):** Exact `30` allowed, `8` rejected with `429 RATE_LIMIT_EXCEEDED` (`Retry-After` set), and `3/3` `/api/health` probes returned `200 OK` while throttled.
 - **Observed Bottlenecks:** (1) Groq `8,000 TPM` free-tier cap & `2,308` avg tokens/call (`~4.45 s` avg LLM-eligible latency), (2) shared `GROQ_MAX_CONCURRENT=3` semaphore blocking fast `~2–13 ms` heuristic early-exits behind slow LLM/OCR slots, (3) Neon cold-start TCP wake-up occasionally exceeding the `10,000 ms` default `DB_CONNECTION_TIMEOUT_MS`, and (4) conservative `OFFICIAL_RESOURCE_MISINFO_REGEX` downgrading `15.4%` (`12/78`) of valid Groq `"report fraud to 1930"` suggestions.
+
+### 8. Phase 6D Reliability Fixes & Offline Verification Comparison
+- **Directional `1930` Misinformation Guard ([`responseGrounding.ts`](backend/src/analysis/responseGrounding.ts)) & Per-Field Evaluator ([`phase6EvalRunner.ts`](backend/src/analysis/phase6EvalRunner.ts)):** Replaced broad proximity matching with directional prohibition, attributive, and linking-verb predicative checks plus per-field evaluation. Verified in offline `phase6:eval` (`108` cases): `78/78` `agentic_llm_rag` (`0` false fallbacks, `0` cross-field `1930` hits, `1.000` F1, `avg: 53.71 ms`, `p95: 326 ms`), while still rejecting genuine anti-`1930` misinformation.
+- **Neon Cold-Start Handling ([`pool.ts`](backend/src/db/pool.ts), [`env.ts`](backend/src/config/env.ts)):** Raised default `DB_CONNECTION_TIMEOUT_MS` to `20000` and added bounded transient connection retries (`2` retries, `200ms`/`600ms` backoff) for `pool.query()` and pre-`BEGIN` `withTransaction()` connect without retrying SQL errors.
+- **Orchestrator Slot Isolation ([`analysisOrchestrator.ts`](backend/src/services/analysisOrchestrator.ts)):** Fails fast (`499`) on pre-aborted client requests before slot acquisition and releases `inFlight` before optional `metadataRepository.record()`. Re-verified `phase6:load`: `60/60` `200 OK` (`45.28 req/s`, `p95: 183.06 ms`), `3/10` concurrency burst (`7` `503 ANALYSIS_BUSY`), `3/6` OCR uploads (`p95: 286.52 ms`), `30/38` rate limit pass (`8` `429`), RSS delta `+63.8 MB`.
 
 ---
 
@@ -258,6 +263,29 @@ npm run build
 ```
 
 > **Optional Firebase Console Setup:** Create a separate Spark-plan Firebase project, register a Web App, enable **Google** and **Email/Password** sign-in providers, ensure `localhost` is in **Authorized domains**, and populate `frontend/.env.local` + `backend/.env` with your project credentials. Satark AI remains fully functional in guest mode without Firebase configured.
+
+---
+
+## Docker & Kubernetes Deployment
+
+### Docker & Docker Compose (Local Container Stack)
+- Multi-stage non-root images on `node:22-bookworm-slim`: [`backend/Dockerfile`](backend/Dockerfile) (`OCR_MAX_WORKERS=1`, `/api/health` healthcheck, SQL migrations preserved) and [`frontend/Dockerfile`](frontend/Dockerfile) (build-time `NEXT_PUBLIC_*` args, `next start` on `:3000`). [`.dockerignore`](.dockerignore) excludes `.env*` secrets, build outputs, and design references.
+- Build and run the `pgvector/pgvector:pg16` + backend + frontend stack locally via [`docker-compose.yml`](docker-compose.yml):
+  ```bash
+  docker compose up --build
+  ```
+
+### Kubernetes Manifests (`k8s/`)
+- Minimal cluster manifests in [`k8s/`](k8s) ([`namespace.yaml`](k8s/namespace.yaml), [`configmap.yaml`](k8s/configmap.yaml), [`secret.example.yaml`](k8s/secret.example.yaml), [`backend-deployment.yaml`](k8s/backend-deployment.yaml), [`backend-service.yaml`](k8s/backend-service.yaml), [`frontend-deployment.yaml`](k8s/frontend-deployment.yaml), [`frontend-service.yaml`](k8s/frontend-service.yaml)) configure non-root `securityContext`s, `allowPrivilegeEscalation: false`, CPU/memory `requests` and `limits`, `/api/health` liveness probes, `/api/ready` readiness probes, and `/tmp` `emptyDir` for OCR tessdata staging:
+  ```bash
+  kubectl apply -f k8s/namespace.yaml
+  kubectl -n satark-ai create secret generic satark-backend-secrets \
+    --from-literal=DATABASE_URL='postgresql://USER:PASSWORD@HOST/satark_ai?sslmode=verify-full' \
+    --from-literal=GEMINI_API_KEY='YOUR_KEY' \
+    --from-literal=GROQ_API_KEY='YOUR_KEY'
+  kubectl apply -f k8s/configmap.yaml -f k8s/backend-deployment.yaml -f k8s/backend-service.yaml -f k8s/frontend-deployment.yaml -f k8s/frontend-service.yaml
+  ```
+- *Note:* `docker` and `kubectl` CLIs were not installed in this local Windows environment, so container image builds and cluster apply were not executed; manifest security, probe, limit, and secret checks are verified via [`phase6.eval.test.ts`](backend/tests/phase6.eval.test.ts).
 
 ---
 

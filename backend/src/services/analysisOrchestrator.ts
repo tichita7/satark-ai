@@ -79,6 +79,9 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
     signal?: AbortSignal;
     task: (combinedSignal: AbortSignal) => Promise<GroundedAnalysisResponse>;
   }): Promise<GroundedAnalysisResponse> {
+    if (params.signal?.aborted) {
+      throw new AppError("Client cancelled the analysis request.", 499, "REQUEST_CANCELLED");
+    }
     if (this.inFlight >= this.maxConcurrent) {
       throw new AppError(
         "Analysis engine is currently handling maximum concurrent requests. Please try again shortly.",
@@ -93,33 +96,9 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
       ? AbortSignal.any([params.signal, timeoutSignal])
       : timeoutSignal;
 
+    let result: GroundedAnalysisResponse;
     try {
-      const result = await params.task(combinedSignal);
-
-      if (this.persistMetadata && this.metadataRepository) {
-        try {
-          await this.metadataRepository.record({
-            requestId: params.requestId,
-            inputMode: params.inputMode,
-            inputLanguage: result.inputLanguage,
-            resultLanguage: result.resultLanguage,
-            riskLevel: result.riskLevel,
-            scamCategory: result.scamCategory,
-            advisoryMatchCount: result.advisories.length,
-            latencyMs: result.meta.latencyMs,
-            isGuest: !params.userId,
-            userId: params.userId ?? null,
-          });
-        } catch (metaErr) {
-          this.logger?.warn("analysis_metadata_persist_failed", {
-            requestId: params.requestId,
-            inputMode: params.inputMode,
-            error: metaErr instanceof Error ? metaErr.message : "unknown_metadata_error",
-          });
-        }
-      }
-
-      return result;
+      result = await params.task(combinedSignal);
     } catch (err) {
       if (timeoutSignal.aborted && !params.signal?.aborted) {
         throw new AppError("Analysis request exceeded overall processing deadline.", 504, "ANALYSIS_TIMEOUT");
@@ -129,8 +108,34 @@ export class DefaultAnalysisOrchestrator implements AnalysisOrchestrator {
       }
       throw err;
     } finally {
+      // Release LLM/OCR slot before metadata persistence so DB wake-up never blocks analysis slots.
       this.inFlight = Math.max(0, this.inFlight - 1);
     }
+
+    if (this.persistMetadata && this.metadataRepository) {
+      try {
+        await this.metadataRepository.record({
+          requestId: params.requestId,
+          inputMode: params.inputMode,
+          inputLanguage: result.inputLanguage,
+          resultLanguage: result.resultLanguage,
+          riskLevel: result.riskLevel,
+          scamCategory: result.scamCategory,
+          advisoryMatchCount: result.advisories.length,
+          latencyMs: result.meta.latencyMs,
+          isGuest: !params.userId,
+          userId: params.userId ?? null,
+        });
+      } catch (metaErr) {
+        this.logger?.warn("analysis_metadata_persist_failed", {
+          requestId: params.requestId,
+          inputMode: params.inputMode,
+          error: metaErr instanceof Error ? metaErr.message : "unknown_metadata_error",
+        });
+      }
+    }
+
+    return result;
   }
 
   async analyzeText(

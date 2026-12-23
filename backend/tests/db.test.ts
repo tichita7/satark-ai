@@ -407,4 +407,98 @@ describe("Database abstractions, pgvector helpers, migrations & repositories", (
       true,
     );
   });
+
+  it("retries transient Neon cold-start connection errors on query and pre-transaction connect without retrying SQL errors", async () => {
+    let queryCalls = 0;
+    let connectCalls = 0;
+
+    const coldStartPool: PoolLike = {
+      async query(text: string) {
+        queryCalls += 1;
+        if (queryCalls === 1) {
+          throw new Error("Connection terminated due to connection timeout");
+        }
+        return { command: "SELECT", rowCount: 1, oid: 0, fields: [], rows: [{ ok: text.length > 0 }] } as never;
+      },
+      async connect() {
+        connectCalls += 1;
+        if (connectCalls === 1) {
+          const err = new Error("Connection terminated unexpectedly") as Error & { code?: string };
+          err.code = "ECONNRESET";
+          throw err;
+        }
+        return {
+          async query() {
+            return { command: "SELECT", rowCount: 0, oid: 0, fields: [], rows: [] } as never;
+          },
+          release() {},
+        } as never;
+      },
+      async end() {},
+      on() {
+        return this;
+      },
+    };
+
+    const db = createDatabaseClient(
+      createTestConfig({
+        databaseUrl: "postgresql://user:pass@ep-dev.neon.tech/satark_ai?sslmode=verify-full",
+      }),
+      createSilentLogger(),
+      () => coldStartPool,
+    );
+
+    const qRes = await db.query<{ ok: boolean }>("SELECT 1");
+    assert.equal(queryCalls, 2);
+    assert.equal(qRes.rows[0]?.ok, true);
+
+    const txRes = await db.withTransaction(async () => "committed");
+    assert.equal(connectCalls, 2);
+    assert.equal(txRes, "committed");
+
+    // Non-transient SQL syntax errors must fail immediately without retry
+    let syntaxCalls = 0;
+    const syntaxPool: PoolLike = {
+      ...coldStartPool,
+      async query() {
+        syntaxCalls += 1;
+        const err = new Error("syntax error at or near FROM") as Error & { code?: string };
+        err.code = "42601";
+        throw err;
+      },
+    };
+    const dbSyntax = createDatabaseClient(
+      createTestConfig({
+        databaseUrl: "postgresql://user:pass@ep-dev.neon.tech/satark_ai?sslmode=verify-full",
+      }),
+      createSilentLogger(),
+      () => syntaxPool,
+    );
+    await assert.rejects(() => dbSyntax.query("SELECT FROM"), /syntax error/i);
+    assert.equal(syntaxCalls, 1);
+
+    // Non-idempotent SQL writes must never retry even on transient connection errors
+    let insertCalls = 0;
+    const writePool: PoolLike = {
+      ...coldStartPool,
+      async query() {
+        insertCalls += 1;
+        const err = new Error("Connection terminated unexpectedly") as Error & { code?: string };
+        err.code = "ECONNRESET";
+        throw err;
+      },
+    };
+    const dbWrite = createDatabaseClient(
+      createTestConfig({
+        databaseUrl: "postgresql://user:pass@ep-dev.neon.tech/satark_ai?sslmode=verify-full",
+      }),
+      createSilentLogger(),
+      () => writePool,
+    );
+    await assert.rejects(
+      () => dbWrite.query("INSERT INTO analysis_metadata (request_id) VALUES ($1)", ["req-1"]),
+      /Connection terminated/i,
+    );
+    assert.equal(insertCalls, 1);
+  });
 });

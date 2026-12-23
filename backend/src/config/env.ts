@@ -48,7 +48,7 @@ const envSchema = z.object({
   DATABASE_URL: databaseUrlSchema,
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
   DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
-  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(10_000),
+  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(20_000),
   DB_SSL: booleanFlagSchema,
   EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(4096).default(768),
   GEMINI_API_KEY: optionalNonEmptyString,
